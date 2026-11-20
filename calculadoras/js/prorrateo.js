@@ -339,6 +339,117 @@
         return { problema: null, cuenta: c };
     }
 
+    // ----------------------------------------------------------------------
+    // LO QUE FALTA PAGAR (Javier, 20/11/2026).
+    //
+    // El caso: la condenada en costas pide el prorrateo y mientras tanto va
+    // pagando los honorarios ya prorrateados, o el prorrateo se aprueba con
+    // las cuentas mal hechas. Hay que verificar cuanto falta para cerrar los
+    // pagos. Esto NO TOCA EL REPARTO: recibe `cuenta()` ya hecha y le resta
+    // lo pagado. Ningun numero de arriba se mueve.
+    //
+    // LOS DOS CRITERIOS, que son de Javier y estan escritos en la pantalla:
+    //
+    //   - Una regulacion en UMA se debe en UMA. Cada pago se convierte a UMA
+    //     con el valor de LA FECHA DE ESE PAGO ---el publicado a ese dia,
+    //     sin retroactividad: js/serie-uma.js---, y lo que falta se dice en
+    //     UMA y en pesos con la UMA de la fecha del saldo.
+    //   - Con IVA, el pago se toma con el IVA adentro: $121 pagados sobre una
+    //     regulacion con IVA cancelan $100 de honorario.
+    //
+    // Una regulacion en pesos se resta en pesos, nominal: esta pantalla no
+    // computa intereses.
+    //
+    //   saldos({ cuenta, regulaciones: [{ uma, iva }],
+    //            pagos: [{ fila, importe, uma }], umaSaldo })
+    //
+    // `fila` es el indice en `regulaciones`; `importe` y `uma` son texto,
+    // como los escribe la gente. Un pago que no se puede leer aporta cero y
+    // AVISA, como todo importe de este motor. Lo pagado de mas se devuelve
+    // negativo, no se recorta a cero: «pago de mas» es un dato.
+    // ----------------------------------------------------------------------
+    function saldos(datos) {
+        var c = datos.cuenta;
+        var filas = datos.regulaciones || [];
+        var pagos = datos.pagos || [];
+        var umaSaldo = numero(datos.umaSaldo);
+        var avisos = [];
+
+        var porFila = filas.map(function (f, i) {
+            var debido = c.prorrateo.reparto[i] || 0;
+            var enUma = !!f.uma && c.uma > 0;
+            return {
+                enUma: enUma,
+                iva: !!f.iva,
+                debido: debido,
+                debidoUma: enUma ? prorrateadoEnUma(f, debido, c.uma) || 0 : null,
+                pagado: 0,
+                pagadoUma: enUma ? 0 : null,
+                pagos: 0,
+                saldo: null,
+                saldoUma: null
+            };
+        });
+
+        // Lo que cada pago cancela en UMA, para que la pantalla lo escriba al
+        // lado del pago sin hacer la cuenta otra vez. null en las de pesos.
+        var enUmaPorPago = pagos.map(function () { return null; });
+
+        pagos.forEach(function (p, j) {
+            var donde = 'Pago ' + (j + 1);
+            var s = porFila[p.fila];
+            avisoDe(p.importe, { campo: 'pago', indice: j, nombre: donde }, avisos);
+            var importe = numero(p.importe);
+            if (!(importe > 0)) return;
+            if (!s) {
+                avisos.push({ campo: 'pagoFila', indice: j, texto: donde + ': no dice a qué regulación se imputa, y no se cuenta.' });
+                return;
+            }
+            s.pagado += importe;
+            s.pagos++;
+            if (s.enUma) {
+                var uma = numero(p.uma);
+                if (!(uma > 0)) {
+                    avisos.push({ campo: 'pagoUma', indice: j, texto: donde + ': falta el valor de la UMA de la fecha del pago, y sin él no se puede pasar a UMA.' });
+                    s.pagadoUma = NaN;
+                    return;
+                }
+                enUmaPorPago[j] = importe / (s.iva ? 1 + IVA : 1) / uma;
+                s.pagadoUma += enUmaPorPago[j];
+            }
+        });
+
+        var hayUma = porFila.some(function (s) { return s.enUma && s.pagos > 0; });
+        if (hayUma && !(umaSaldo > 0)) {
+            avisos.push({ campo: 'umaSaldo', texto: 'Falta el valor de la UMA con el que se dice en pesos lo que falta pagar.' });
+        }
+
+        var total = 0;
+        var totalCompleto = true;
+        porFila.forEach(function (s) {
+            if (s.enUma) {
+                s.saldoUma = s.debidoUma - s.pagadoUma;
+                s.saldo = umaSaldo > 0 && isFinite(s.saldoUma)
+                    ? s.saldoUma * umaSaldo * (s.iva ? 1 + IVA : 1)
+                    : null;
+            } else {
+                s.saldo = s.debido - s.pagado;
+            }
+            if (s.saldo === null || !isFinite(s.saldo)) totalCompleto = false;
+            else total += s.saldo;
+        });
+
+        return {
+            filas: porFila,
+            pagosEnUma: enUmaPorPago,
+            umaSaldo: umaSaldo,
+            // Sin un saldo en pesos de alguna fila, la suma no se dice: un
+            // total con un sumando de menos parece un total y no lo es.
+            total: totalCompleto ? total : null,
+            avisos: avisos
+        };
+    }
+
     // La API publica. La consume prorrateo.html desde el 29/10/2026;
     // `Prorrateo730`, el nombre que la pantalla expone para el banco de
     // pruebas del navegador, sigue existiendo alla y apunta a esto.
@@ -356,7 +467,8 @@
         prorrateadoEnUma: prorrateadoEnUma,
         enUmas: enUmas,
         cuenta: cuenta,
-        calcular: calcular
+        calcular: calcular,
+        saldos: saldos
     };
 
     if (typeof window !== 'undefined' && window) window.Prorrateo = API;

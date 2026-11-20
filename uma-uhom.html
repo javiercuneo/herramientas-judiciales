@@ -476,6 +476,7 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
 </div>
 
 <script src="calculadoras/js/importes.js"></script>
+<script src="calculadoras/js/serie-uma.js"></script>
 <script>
 (function () {
   'use strict';
@@ -680,17 +681,12 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
   // eso es retroactivo y ese día no se podía saber. Se toma el acto más
   // reciente publicado hasta esa fecha inclusive, y si ese acto fija varios
   // valores, el de vigencia más reciente.
+  //
+  // La regla vive en calculadoras/js/serie-uma.js desde el 20/11/2026: la usa
+  // también prorrateo.html, y dos copias de la misma regla se desincronizan.
 
   function publicadoAl(valores, fecha) {
-    var mejor = -1;
-    for (var i = 0; i < valores.length; i++) {
-      var v = valores[i];
-      if (!v.acto || v.acto > fecha) continue;
-      if (mejor < 0) { mejor = i; continue; }
-      var m = valores[mejor];
-      if (v.acto > m.acto || (v.acto === m.acto && v.vigencia > m.vigencia)) mejor = i;
-    }
-    return mejor;
+    return window.SerieUma.indicePublicadoAl(valores, fecha);
   }
 
   // El lector de importes es el de todo el sitio, calculadoras/js/importes.js,

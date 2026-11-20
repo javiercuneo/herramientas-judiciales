@@ -148,6 +148,11 @@ jobs:
       - name: Verificar el prorrateo del art. 730 contra su pantalla
         run: npm run verificar-prorrateo
 
+      # Los pagos a cuenta del prorrateo y la UMA publicada a una fecha, sin
+      # retroactividad (js/serie-uma.js), contra cuentas hechas a mano. Node.
+      - name: Verificar los pagos a cuenta y la UMA por fecha
+        run: npm run verificar-pagos
+
       # Un solo lector de importes para todo el sitio (calculadoras/js/
       # importes.js, desde el 29/10/2026): que lea lo que tiene que leer, que
       # ninguna pantalla tenga uno propio, y que mediacion y uma-uhom avisen lo

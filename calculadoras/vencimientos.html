@@ -220,6 +220,20 @@
             outline-offset: 2px;
         }
 
+        /* La marca «cambiado» (js/vuelta-a-cero.js) sobre la modalidad que no
+           es la de arranque. Arriba a la derecha y fuera del flujo: adentro
+           de la etiqueta, que es columna, la estiraba un renglon. */
+        .segmentado label .marca-habitual {
+            position: absolute;
+            top: -9px;
+            right: -6px;
+            margin: 0;
+        }
+        .segmentado label.elegida.fuera-de-lo-habitual {
+            outline: 2px solid var(--warn);
+            outline-offset: 1px;
+        }
+
         /* -------------------------------------------------- campos numericos */
         .campos {
             display: flex;
@@ -454,6 +468,8 @@
         }
 
         .casilla input { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+        .casilla.fuera-de-lo-habitual { color: var(--fg); }
+        .casilla .marca-habitual { margin-left: 0; align-self: center; }
 
         /* Los modificadores del computo, juntos y sin caja propia.
 
@@ -918,6 +934,7 @@
 <script src="js/dias-propios.js"></script>
 <script src="js/dibujo-plazo.js"></script>
 <script src="js/enlace.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
     let datosCargados = false;
 
@@ -2207,6 +2224,120 @@
                 : 'Estos datos vienen del enlace. Revisá el horario y la ampliación ' +
                   'por distancia, si corresponden, y apretá Calcular.';
         }
+    });
+
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). Nada de esto calcula: copia
+    // y repone los campos, y limpiar es resetear(), el boton Limpiar.
+    // El estado de arranque es el de resetear(): cedula, hoy, sin plazo y
+    // sin ningun modificador.
+    // ----------------------------------------------------------------------
+    function valorDe(id) { return document.getElementById(id).value; }
+    function tildada(id) { return document.getElementById(id).checked; }
+
+    function leerEstado() {
+        var atajo = document.querySelector('.atajo-plazo.elegido');
+        return {
+            modalidad: modalidadActual(),
+            dia: valorDe('dia'), mes: valorDe('mes'), anio: valorDe('anio'),
+            plazo: valorDe('plazo'),
+            atajo: atajo ? Number(atajo.dataset.indice) : null,
+            fueraDeHorario: tildada('fueraDeHorario'),
+            ampliacion: tildada('checkAmpliacion'),
+            diasAmpliacion: valorDe('ampliacion'),
+            nota: tildada('checkNotaAsistencia'),
+            // Solo las que cuentan: resetear() esconde la caja de notas pero
+            // deja las casillas en el DOM, y calcular() las lee solo con
+            // notificacion automatica y la nota tildada.
+            notas: modalidadActual() === 'automatica' && tildada('checkNotaAsistencia')
+                ? Array.from(document.querySelectorAll('.nota-checkbox:checked'))
+                    .map(function (cb) { return cb.dataset.fecha; })
+                : []
+        };
+    }
+
+    function estadoDeCero() {
+        var f = new Date();
+        return {
+            modalidad: 'cedula',
+            dia: String(f.getDate()).padStart(2, '0'),
+            mes: String(f.getMonth() + 1).padStart(2, '0'),
+            anio: String(f.getFullYear()),
+            plazo: '', atajo: null,
+            fueraDeHorario: false, ampliacion: false, diasAmpliacion: '',
+            nota: false, notas: []
+        };
+    }
+
+    function ponerEstado(e) {
+        ponerModalidad(e.modalidad);
+        document.getElementById('dia').value = e.dia;
+        document.getElementById('mes').value = e.mes;
+        document.getElementById('anio').value = e.anio;
+        if (e.atajo !== null && ATAJOS[e.atajo]) {
+            elegirAtajo(e.atajo);
+        } else {
+            document.getElementById('plazo').value = e.plazo;
+            marcarAtajo(null);
+        }
+        document.getElementById('fueraDeHorario').checked = e.fueraDeHorario;
+        document.getElementById('checkAmpliacion').checked = e.ampliacion;
+        actualizarSeccionAmpliacion();
+        if (e.ampliacion) document.getElementById('ampliacion').value = e.diasAmpliacion;
+        document.getElementById('checkNotaAsistencia').checked = e.nota;
+        marcarMes();
+        actualizarLabelFecha();
+        mostrarDiasDeNota();
+        actualizarSeccionHorario();
+        // Los dias de nota se arman de a dos desde la firma: se agregan pares
+        // hasta que aparezcan todos los que estaban tildados.
+        if (e.nota) {
+            var falta = function () {
+                return e.notas.some(function (ymd) {
+                    return !document.querySelector('.nota-checkbox[data-fecha="' + ymd + '"]');
+                });
+            };
+            for (var vueltas = 0; vueltas < 60 && falta(); vueltas++) generarNuevoParNotas();
+            e.notas.forEach(function (ymd) {
+                var cb = document.querySelector('.nota-checkbox[data-fecha="' + ymd + '"]');
+                if (cb) cb.checked = true;
+            });
+        }
+        calcularSiCompleto();
+    }
+
+    function resumirEstado(e) {
+        var partes = [
+            e.modalidad === 'automatica' ? 'notificación automática' : 'notificación por cédula',
+            (e.modalidad === 'automatica' ? 'firma del ' : 'del ') + e.dia + '/' + e.mes + '/' + e.anio
+        ];
+        if (e.plazo) partes.push('plazo de ' + e.plazo + (e.plazo === '1' ? ' día' : ' días'));
+        if (e.modalidad === 'cedula' && e.fueraDeHorario) partes.push('fuera del horario hábil');
+        if (e.modalidad === 'cedula' && e.ampliacion) partes.push('ampliación por distancia');
+        if (e.modalidad === 'automatica' && e.nota) partes.push('nota en el Libro de Asistencia');
+        return partes.join(', ');
+    }
+
+    function etiquetaDe(id) { return document.getElementById(id).closest('label'); }
+
+    VueltaACero.instalar({
+        contenedor: document.querySelector('.tablero > .panel'),
+        limpiar: resetear,
+        leer: leerEstado,
+        poner: ponerEstado,
+        cero: estadoDeCero,
+        resumen: resumirEstado,
+        marcas: [
+            { elemento: document.querySelector('.segmentado label[data-valor="automatica"]'),
+              distinto: function () { return modalidadActual() === 'automatica'; } },
+            { elemento: etiquetaDe('fueraDeHorario'),
+              distinto: function () { return modalidadActual() === 'cedula' && tildada('fueraDeHorario'); } },
+            { elemento: etiquetaDe('checkAmpliacion'),
+              distinto: function () { return modalidadActual() === 'cedula' && tildada('checkAmpliacion'); } },
+            { elemento: etiquetaDe('checkNotaAsistencia'),
+              distinto: function () { return modalidadActual() === 'automatica' && tildada('checkNotaAsistencia'); } }
+        ]
     });
 </script>
 </body>

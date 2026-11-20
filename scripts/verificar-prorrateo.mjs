@@ -99,11 +99,12 @@ function generarCasos() {
     return casos;
 }
 
-// La pantalla siempre tiene tres renglones por lo menos: cargarCaso() completa
-// con renglones vacios. El motor recibe los mismos.
+// La pantalla siempre tiene cinco renglones por lo menos (eran tres hasta el
+// 20/11/2026): cargarCaso() completa con renglones vacios. El motor recibe los
+// mismos.
 function paraMotor(c) {
     const filas = c.r.map((o) => ({ monto: o.m || '', uma: !!o.u, iva: !!o.v }));
-    while (filas.length < 3) filas.push({ monto: '', uma: false, iva: false });
+    while (filas.length < 5) filas.push({ monto: '', uma: false, iva: false });
     return {
         monto: c.p || '', uma: c.uma, tasaManual: !!c.t, tasaImporte: c.i || '',
         // Sin la casilla, el motor tiene que hacer lo que el formulario recien

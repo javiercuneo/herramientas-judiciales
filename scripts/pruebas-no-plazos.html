@@ -146,7 +146,7 @@ const DRIVERS = {
             d.getElementById('tasaImporte').value = tasaManual ? campos.tasaManual : '';
             d.getElementById('tasaEnBase').checked = campos.tasaEnBase !== false;
 
-            // La pantalla arranca con tres filas; si el caso trae mas, se piden.
+            // La pantalla arranca con cinco filas; si el caso trae mas, se piden.
             while (d.querySelectorAll('#filas tr').length < campos.honorarios.length) {
                 w.agregarFila();
             }

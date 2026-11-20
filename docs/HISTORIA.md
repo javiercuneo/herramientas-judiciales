@@ -7228,3 +7228,61 @@ exige un aviso por cada uno; el de tasa exige el aviso de la sobretasa
 exactamente cuando corresponde. Cada uno se vio fallar rompiéndolo, y el
 chequeo de «carga el lector» al principio no fallaba: la ruta aparecía también
 en un comentario. Ahora busca la etiqueta `<script>` entera.
+
+## La vuelta a cero, la UMA por fecha y los pagos a cuenta — 20/11
+
+**La vuelta a cero.** Javier usa el tablero y las calculadoras todos los días y
+contó la trampa: «hago un cálculo con una fecha, sigo laburando, vuelvo a la
+hora a calcular otra y me olvido que la dejé en por nota». En el tablero cada
+herramienta queda abierta y oculta al pasar a otra, así que lo elegido para un
+caso seguía puesto para el siguiente, y nada en pantalla decía que no era lo de
+siempre. Propuso colores o volver a cero a los 15 minutos. Se hicieron las dos
+cosas, porque cada una sola se queda corta: un color se deja de ver con el uso,
+y un borrado silencioso tiene su propia trampa —volver a los dieciséis minutos y
+no entender qué pasó—. Quedó `calculadoras/js/vuelta-a-cero.js`: el rótulo
+«cambiado», con texto y no sólo color, sobre lo que no está en su valor de
+arranque, y a los 15 minutos sin tocar la herramienta, si no está en cero, se
+limpia con el Limpiar de la pantalla y deja la hora, lo que tenía y «Recuperar
+lo anterior». Los minutos cuentan desde el último toque; el estado de cero lleva
+la fecha de hoy, así que una página abierta de un día para otro también vuelve.
+Se probó en vencimientos simulando el reloj, y apareció un error en la primera
+versión: la revisión siguiente, con el mismo último toque, volvía a limpiar y
+pisaba lo guardado con un estado casi vacío. El reloj ahora vuelve a empezar al
+limpiar. Por ahora sólo vencimientos, a pedido de Javier.
+
+**La UMA por fecha en prorrateo.** La regla de Javier para el prorrateo es
+guardar la proporción entre la liquidación y los honorarios —la charla cita a
+la Sala J: valores contemporáneos—. Ahora la fecha de la liquidación sugiere la
+UMA **publicada** ese día, sin retroactividad, que es la regla que el conversor
+de `uma-uhom.html` ya aplicaba desde el 23/10. La función salió de esa página a
+`calculadoras/js/serie-uma.js` para no tener dos copias. Sugiere y no obliga:
+el sitio lo usan otros, así que el campo se puede escribir encima y el pie dice
+si quedó distinto de lo publicado, con «Usar ésa».
+
+**Los pagos a cuenta.** El caso: la condenada en costas pide el prorrateo y
+va pagando lo prorrateado, o el prorrateo se aprueba con las cuentas mal. Hacía
+falta saber cuánto falta para cerrar. `Prorrateo.saldos()` recibe la cuenta ya
+hecha y le resta los pagos, cada uno con su fecha y la UMA publicada a esa
+fecha; no toca el reparto. Los dos criterios —el pago a una regulación en UMA se
+pasa a UMA con la de su fecha, y con IVA el pago lleva el IVA adentro— salieron
+del pedido y quedaron escritos en pantalla para que Javier los confirme. Y la
+pantalla arranca con cinco renglones en vez de tres: «todos los últimos usos
+tuve que agregarle por lo menos un par».
+
+**Los controles.** `verificar-pagos` es nuevo: 34 comprobaciones en Node contra
+cuentas a mano, con el caso de la Res. SGA 1785/2026, que rige desde el 1/6 y
+salió el 3/8 —al 15/7 no se conocía—. Se vio fallar rompiendo las dos reglas
+(siete fallas). `verificar-prorrateo` pasó a cinco renglones; no se pudo correr
+acá porque falta el Chromium de Playwright, y corre en CI. Los tres bancos del
+navegador dieron 90, 39 y 60.
+
+### Las cinco cifras que este repositorio sigue de Honorio
+
+Salió de `ESTADO.md` para hacerle lugar a lo de arriba: la regla entera ya está
+en `AGENTS.md` («Las cifras de Honorio que este repositorio publica») y la
+sección había envejecido —decía 18 validaciones cuando ya eran 19—. Son la
+versión, las validaciones, los tipos de proceso, los recorridos y los cruces;
+viven en `index.html`, `README.md`, `documentacion.html` y la tabla de
+`01_PROCESOS.md`, y **`npm run verificar-honorio` las compara contra el motor**,
+con el clon de `honorio/` y fuera de CI. Lo que el script no ve es la prosa de
+al lado, que envejece igual.

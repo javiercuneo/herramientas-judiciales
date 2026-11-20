@@ -3,7 +3,7 @@
 Documento de continuidad entre sesiones. **Leer antes de empezar a trabajar.**
 Se actualiza en el mismo commit que el trabajo, para que nunca mienta.
 
-Última actualización: 2026-10-29 · rama `main`
+Última actualización: 2026-11-20 · rama `main`
 
 **Lleva sólo lo que sigue vivo.** Dónde está el trabajo, qué está abierto, qué
 se sabe roto, qué decisiones no hay que contradecir sin saberlo, y qué trampas
@@ -323,7 +323,7 @@ volumen.
 
 ## Los controles, y qué cubre cada uno
 
-Son dieciocho y no se superponen. **Ninguno se da por bueno sin haberlo visto fallar
+Son diecinueve y no se superponen. **Ninguno se da por bueno sin haberlo visto fallar
 a propósito**: un control que nunca falló no es un control.
 
 | Control | Qué cubre |
@@ -334,6 +334,7 @@ a propósito**: un control que nunca falló no es un control.
 | `npm run verificar-contraste` | Los tokens de color, AA sobre las tres superficies y en los dos temas |
 | `npm run verificar-tasa` | La tasa de justicia: 2500 casos contra la pantalla en Chromium, igualdad exacta |
 | `npm run verificar-prorrateo` | El prorrateo del art. 730: 2500 casos contra la pantalla en Chromium, igualdad exacta |
+| `npm run verificar-pagos` | Los pagos a cuenta del prorrateo y la UMA publicada a una fecha, contra cuentas a mano: 34, en Node |
 | `npm run verificar-importes` | El lector único de importes: 44 lecturas fijas, ningún lector propio en el sitio, mediación y uma-uhom en Chromium |
 | `npm run verificar-conectores` | Los dos transportes de `conectores/`: plazos, anonimización, tasa y prorrateo: 145 |
 | `npm run verificar-acordada` | Que la tabla de la Acordada 5/2010 diga lo que dice el anexo: 90 |
@@ -393,6 +394,12 @@ completo, el resultado se borra**: un número nunca queda al lado de datos que n
 son los suyos. El botón Calcular queda, y es el que muestra los errores.
 **Vencimientos arranca con la fecha de hoy** y tres botones de mes; el buscador
 del Código va cerrado al final.
+
+**La vuelta a cero, desde el 20/11, sólo en vencimientos** (`js/vuelta-a-cero.js`):
+lo que no está en su valor de arranque dice «cambiado», y **a los 15 minutos sin
+tocarla, si no está en cero, se limpia sola** —con la hora, lo que tenía y
+«Recuperar lo anterior»—. No calcula: llama al Limpiar. **Falta llevarlo a las
+otras**: cada una le da `leer`, `poner`, `cero` y sus marcas.
 
 **Las teclas 1-6 se rompieron dos veces y las dos estuvieron publicadas**: un
 evento de teclado no cruza de un iframe al de arriba, así que el oyente se
@@ -512,6 +519,14 @@ aritmética y conectores sobre el mismo motor. Datos por URL reescribible
   dibuja igual, y así se probó la migración. **Van en `.datos-ejemplo`**: sus
   montos con puntos de miles tienen forma de DNI.
 - **Falta el panel de la extensión**: quedó para después a propósito.
+- **Prorrateo, desde el 20/11** (Javier): cinco renglones; la **fecha de la
+  liquidación sugiere la UMA publicada ese día, sin retroactividad** —la regla
+  del conversor, ahora en `js/serie-uma.js`, que cargan las dos pantallas—, y
+  se puede escribir encima; y **pagos a cuenta** con `Prorrateo.saldos()`, que
+  no toca el reparto. **Dos criterios a confirmar por Javier**, escritos en
+  pantalla: cada pago a una regulación en UMA se pasa a UMA con la de su fecha,
+  y con IVA el pago lleva el IVA adentro. El enlace suma `f`, `h` y `g`; las UMA
+  no viajan. **Sin vuelta a cero todavía.**
 
 ### El cuarto consumidor, que no pasa por los conectores
 
@@ -642,23 +657,6 @@ se puede levantar un servidor local. **Sacar el aviso es decisión de Javier.**
 
 **Lo que queda abierto vive en [`escribiente/README.md`](../escribiente/README.md)**:
 límites conocidos, ninguno bloqueante, donde los busca quien viene a tocarla.
-
----
-
-### Las cinco cifras que este repositorio sigue de Honorio
-
-Son suyas pero salen de allá: **la versión**, **18 validaciones**, **8 tipos de
-proceso**, **173 recorridos** y **29.929 cruces**. Viven en `index.html`, en
-`README.md`, en `documentacion.html` —la de validaciones, escrita con letras— y
-en la tabla de recorridos de [`01_PROCESOS.md`](domain/01_PROCESOS.md). **Si
-vuelve a moverse alguna, se mueven todas.**
-
-**`npm run verificar-honorio` las compara contra el motor** y dice qué archivo
-quedó viejo y en qué número; no arregla nada. **Necesita el clon de `honorio/`,
-así que no corre en CI**: se corre acá cuando sale una versión de aquel lado.
-**Lo que el script no puede ver es la prosa, y es lo que más envejece** —la
-enumeración de al lado se desactualiza igual que el número, y la lista de lo que
-Honorio hace, más rápido todavía—.
 
 ---
 
@@ -939,6 +937,8 @@ dice el motivo.
   sólo el **primer** caso de cada página, porque para el segundo ya había
   cargado—. Hay que exigir el texto del estado final, que es distinto del de
   carga.
+- **Los barridos en Chromium no corren acá sin `npx playwright install
+  chromium`** («Executable doesn't exist»): no es el cambio; en CI se instala.
 - **`gh` está instalado pero los shells de una sesión ya empezada no lo ven.**
   El ejecutable está en `C:\Program Files\GitHub CLI`. Si `gh: command not
   found`, no falta: sobra `PATH` viejo. `export PATH="$PATH:/c/Program Files/GitHub CLI"`

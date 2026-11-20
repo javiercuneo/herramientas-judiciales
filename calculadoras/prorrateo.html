@@ -425,6 +425,75 @@
             margin-top: 16px;
         }
 
+        /* ---------------------------------------- fechas y pagos (20/11/2026)
+           La fecha nativa: el selector del navegador sirve y el valor sale ya
+           en AAAA-MM-DD, que es como la serie compara. */
+        input.fecha {
+            font-family: var(--font-meter);
+            font-size: 15px;
+            font-weight: 600;
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--fg);
+            outline: none;
+            max-width: 100%;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input.fecha:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+        table.filas input.fecha { font-size: 13.5px; padding: 6px 8px; border-radius: 7px; }
+
+        /* «Usar ésa»: un enlace con forma de boton, adentro de un pie de campo.
+           Va con !important de fondo y padding por la regla global `button`. */
+        .usar-sugerida {
+            background: none !important;
+            border: none;
+            padding: 0 !important;
+            font: inherit;
+            font-weight: 600;
+            color: var(--accent);
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .pie-campo.distinta { color: var(--warn); }
+
+        #dibujo + .panel { margin-top: 20px; }
+        details.pagos > summary {
+            cursor: pointer;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 6px 14px;
+            list-style-position: outside;
+        }
+        .titulo-pagos { font-size: 15px; font-weight: 700; }
+        .resumen-pagos { font-size: 12.5px; color: var(--muted-fg); }
+        .criterio-pagos { font-size: 12.5px; color: var(--muted-fg); line-height: 1.55; margin: 14px 0 16px; max-width: 760px; }
+        .campos-saldo { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
+        .campos-saldo .importe { min-width: 170px; }
+        .campos-saldo .pie-campo { flex-basis: 100%; margin-top: 0; }
+        .tabla-pagos select {
+            font: inherit;
+            font-size: 13.5px;
+            color: var(--fg);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 6px 8px;
+            max-width: 220px;
+        }
+        .tabla-pagos .pago-importe, .tabla-pagos .pago-uma {
+            font-family: var(--font-meter);
+            font-weight: 600;
+            text-align: right;
+            min-width: 110px;
+        }
+        .tabla-pagos .de-donde { display: block; font-size: 11px; color: var(--faint); margin-top: 3px; white-space: nowrap; }
+        .tabla-pagos .de-donde.distinta { color: var(--warn); }
+        .tabla-saldos { margin-top: 10px; }
+        .cifra-celda.de-mas { color: var(--warn); }
+
         /* --------------------------------------------------------- el dibujo
 
            QUE EXPLICA ESTA PANTALLA, que es lo que el numero solo no dice.
@@ -692,6 +761,17 @@
                     <div class="pie-campo" id="pieTasa"></div>
                 </div>
 
+                <!-- La fecha de la liquidacion sugiere la UMA (Javier, 20/11/2026):
+                     la publicada ese dia, sin retroactividad, para que la base y
+                     los honorarios queden a valores contemporaneos. Sugiere y no
+                     obliga: el campo de la UMA se puede escribir encima. -->
+                <div class="grupo">
+                    <label class="rotulo" for="fechaLiq">Fecha de la liquidación</label>
+                    <input type="date" id="fechaLiq" class="fecha" aria-describedby="pieFechaLiq">
+                    <div class="pie-campo" id="pieFechaLiq">Opcional. Con la fecha se sugiere la
+                        UMA que la Corte ya había publicado ese día.</div>
+                </div>
+
                 <div class="grupo">
                     <label class="rotulo" for="uma">Valor de la UMA</label>
                     <div class="importe">
@@ -699,7 +779,7 @@
                         <input type="text" id="uma" inputmode="decimal" autocomplete="off"
                                placeholder="Cargando…" aria-label="Valor de la UMA en pesos">
                     </div>
-                    <div class="pie-campo">Se carga solo desde la serie del sitio. Sólo se usa
+                    <div class="pie-campo" id="pieUma">Se carga solo desde la serie del sitio. Sólo se usa
                         para las regulaciones marcadas UMA.</div>
                     <p class="error" id="msg" role="alert"></p>
                 </div>
@@ -768,6 +848,82 @@
 
         <div id="dibujo"></div>
 
+        <!-- Lo que falta pagar (Javier, 20/11/2026). Para verificar las cuentas
+             de quien va pagando los honorarios prorrateados. No toca el reparto:
+             le resta lo pagado. Cerrado mientras no haya pagos, porque se usa
+             a veces y no todos los dias. -->
+        <details class="panel pagos" id="pagos">
+            <summary>
+                <span class="titulo-pagos">Pagos a cuenta: cuánto falta pagar</span>
+                <span class="resumen-pagos" id="resumenPagos"></span>
+            </summary>
+
+            <p class="criterio-pagos">
+                Una regulación en UMA se debe en UMA: <strong>cada pago se pasa a UMA con el
+                valor publicado a la fecha de ese pago</strong>, y lo que falta se dice en UMA y
+                en pesos con la UMA de la fecha del saldo. Con IVA, el pago se toma con el IVA
+                adentro. Una regulación en pesos se resta en pesos, sin intereses.
+            </p>
+
+            <div class="campos-saldo">
+                <div>
+                    <label class="rotulo" for="fechaSaldo">Saldo al</label>
+                    <input type="date" id="fechaSaldo" class="fecha">
+                </div>
+                <div>
+                    <label class="rotulo" for="umaSaldo">UMA para el saldo</label>
+                    <div class="importe">
+                        <span class="signo" aria-hidden="true">$</span>
+                        <input type="text" id="umaSaldo" inputmode="decimal" autocomplete="off"
+                               placeholder="0" aria-label="Valor de la UMA para expresar el saldo en pesos">
+                    </div>
+                </div>
+                <div class="pie-campo" id="pieUmaSaldo"></div>
+            </div>
+
+            <div class="tabla-scroll">
+                <table class="filas tabla-pagos">
+                    <thead>
+                        <tr>
+                            <th>A quién</th>
+                            <th>Fecha del pago</th>
+                            <th>Importe pagado</th>
+                            <th>UMA a esa fecha</th>
+                            <th class="num">Equivale</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="filasPagos"></tbody>
+                </table>
+            </div>
+            <div class="pie-tabla">
+                <button type="button" class="btn-suave btn-chico" id="btnAgregarPago">Agregar pago</button>
+            </div>
+            <p class="error" id="msgPagos" role="alert"></p>
+
+            <div class="tabla-scroll">
+                <table class="filas tabla-saldos">
+                    <thead>
+                        <tr>
+                            <th>Regulación</th>
+                            <th class="num">Le corresponde</th>
+                            <th class="num">Pagado</th>
+                            <th class="num">Falta pagar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="filasSaldos"></tbody>
+                    <tfoot>
+                        <tr>
+                            <td>Total que falta pagar</td>
+                            <td></td>
+                            <td></td>
+                            <td class="num"><span class="cifra-celda" id="totalSaldo">—</span></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </details>
+
         <!-- El imprimible. Oculto en pantalla, y lo único que sale en papel:
              @media print apaga todo lo demás. Acá no hay una norma que lo
              mande ---como sí la hay para la liquidación de la tasa, art. 4 in
@@ -805,6 +961,7 @@
 </div>
 
 <script src="js/importes.js"></script>
+<script src="js/serie-uma.js"></script>
 <script src="js/prorrateo.js"></script>
 <script>
 (function () {
@@ -844,6 +1001,108 @@
         return mes ? mes + ' de ' + partes[0] : vigencia;
     }
 
+    // ----------------------------------------------------------------------
+    // LA UMA POR FECHA (Javier, 20/11/2026).
+    //
+    // Con la fecha de la liquidacion, la UMA que se sugiere es la que la Corte
+    // ya habia PUBLICADO ese dia, sin retroactividad: la regla es la del
+    // conversor de uma-uhom.html y vive una sola vez, en js/serie-uma.js. Lo
+    // mismo con la fecha de cada pago y la del saldo.
+    //
+    // SUGIERE Y NO OBLIGA: cambiar la fecha escribe el valor en el campo, y
+    // el campo se puede escribir encima. Si queda distinto de lo publicado,
+    // el pie lo dice y ofrece volver. Elegir el valor no es de la herramienta.
+    //
+    // NADA DE ESTO CORRE AL CALCULAR: solo cuando la persona cambia una fecha
+    // o cuando llega la serie. calcular() lee los campos como estan, y por eso
+    // el banco de pruebas, que escribe la UMA a mano, no se entera.
+    // ----------------------------------------------------------------------
+    var SERIE = null;          // los valores de data/serie-uma.json, al llegar
+    var VIGENTE = null;        // el que rige hoy, por vigencia: el de siempre
+
+    function hoyIso() {
+        var f = new Date();
+        return f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' +
+            String(f.getDate()).padStart(2, '0');
+    }
+
+    function dmy(iso) {
+        var p = String(iso).split('-');
+        return parseInt(p[2], 10) + '/' + parseInt(p[1], 10) + '/' + p[0];
+    }
+
+    function valorEnCampo(v) { return v.valor.toLocaleString('es-AR'); }
+
+    // El valor publicado a una fecha, o null: sin serie, sin fecha valida, o
+    // con una fecha anterior al primer acto.
+    function publicadaAl(fecha) {
+        if (!SERIE || !SerieUma.fechaValida(fecha)) return null;
+        return SerieUma.publicadoAl(SERIE, fecha);
+    }
+
+    function citaDe(v) {
+        return v.norma + ', del ' + dmy(v.acto) + '; rige desde el ' + dmy(v.vigencia);
+    }
+
+    // Lo que la fecha de la liquidacion pone en el campo de la UMA. Sin fecha,
+    // la vigente de hoy, que es lo que la pantalla hizo siempre.
+    function ponerUmaDeLiquidacion() {
+        var fecha = document.getElementById('fechaLiq').value;
+        var v = fecha ? publicadaAl(fecha) : VIGENTE;
+        if (v) document.getElementById('uma').value = valorEnCampo(v);
+    }
+
+    function ponerUmaDeSaldo() {
+        var v = publicadaAl(document.getElementById('fechaSaldo').value);
+        if (v) document.getElementById('umaSaldo').value = valorEnCampo(v);
+    }
+
+    function ponerUmaDePago(tr) {
+        var v = publicadaAl(tr.querySelector('.pago-fecha').value);
+        tr.querySelector('.pago-uma').value = v ? valorEnCampo(v) : '';
+    }
+
+    // El pie de un campo de UMA que tiene una fecha al lado: de donde salio el
+    // valor, o que el escrito no es el publicado. Devuelve { texto, distinta,
+    // sugerida } y la pantalla lo pinta donde corresponda.
+    function origenDeUma(fecha, escrito) {
+        if (!SERIE || !fecha) return null;
+        if (!SerieUma.fechaValida(fecha)) return { texto: 'Esa fecha no existe.', distinta: true };
+        var v = publicadaAl(fecha);
+        if (!v) {
+            return { texto: 'Al ' + dmy(fecha) + ' la Corte todavía no había publicado ningún valor de la UMA.', distinta: true };
+        }
+        var igual = P.numero(escrito) === v.valor;
+        return igual
+            ? { texto: 'Publicada al ' + dmy(fecha) + ': ' + citaDe(v) + '.', distinta: false }
+            : { texto: 'Distinta de la publicada al ' + dmy(fecha) + ', que es $ ' + valorEnCampo(v) +
+                       ' (' + citaDe(v) + ').', distinta: true, sugerida: v };
+    }
+
+    function pintarPieUma() {
+        var pie = document.getElementById('pieUma');
+        var fecha = document.getElementById('fechaLiq').value;
+        var o = origenDeUma(fecha, document.getElementById('uma').value);
+        pie.classList.toggle('distinta', !!(o && o.distinta));
+        if (!o) {
+            pie.textContent = 'Se carga sola desde la serie del sitio: la vigente hoy. Sólo se usa ' +
+                'para las regulaciones marcadas UMA.';
+            return;
+        }
+        pie.textContent = o.texto + (o.distinta ? ' ' : ' Así la liquidación y los honorarios quedan a valores contemporáneos.');
+        if (o.sugerida) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'usar-sugerida';
+            b.textContent = 'Usar ésa';
+            b.addEventListener('click', function () {
+                ponerUmaDeLiquidacion();
+                calcular();
+            });
+            pie.appendChild(b);
+        }
+    }
+
     function fetchUma() {
         var input = document.getElementById('uma');
         var status = document.getElementById('statusUma');
@@ -853,7 +1112,14 @@
             .then(function (serie) {
                 var vigente = P.umaVigente(serie.valores || []);
                 if (!vigente) throw new Error('la serie no tiene ningún valor vigente');
-                input.value = vigente.valor.toLocaleString('es-AR');
+                SERIE = serie.valores;
+                VIGENTE = vigente;
+                // Con una fecha de liquidacion puesta ---la trajo el enlace--- va
+                // la publicada a esa fecha; sin fecha, la vigente, como siempre.
+                if (document.getElementById('fechaLiq').value) ponerUmaDeLiquidacion();
+                else input.value = vigente.valor.toLocaleString('es-AR');
+                ponerUmaDeSaldo();
+                Array.prototype.forEach.call(document.querySelectorAll('#filasPagos tr'), ponerUmaDePago);
                 // Se dice DESDE CUANDO rige, y no solo el numero: es el dato que
                 // permite notar que la serie quedo corta.
                 status.textContent = 'La UMA rige desde ' + desdeCuando(vigente.vigencia) +
@@ -873,8 +1139,18 @@
     // ----------------------------------------------------------------------
     var cuerpo = document.getElementById('filas');
 
+    // Cinco renglones de arranque (Javier, 20/11/2026: «todos los últimos usos
+    // tuve que agregarle por lo menos un par»). Eran tres. Un renglon vacio
+    // regula cero y no mueve ningun numero.
+    var RENGLONES = 5;
+
+    // Cada renglon lleva un numero propio que no cambia al borrar otro: los
+    // pagos se imputan a ese numero y no a la posicion, que se corre.
+    var ultimoIdFila = 0;
+
     function agregarFila(concepto, monto, uma, iva) {
         var tr = document.createElement('tr');
+        tr.dataset.id = String(++ultimoIdFila);
         tr.innerHTML =
             '<td class="celda-concepto"><input type="text" class="fila-concepto" autocomplete="off"></td>' +
             '<td class="celda-monto"><div class="campo">' +
@@ -949,6 +1225,149 @@
     }
 
     // ----------------------------------------------------------------------
+    // Los pagos a cuenta (20/11/2026). La cuenta es P.saldos(), en el motor;
+    // aca se leen los campos y se escribe lo que devuelve.
+    // ----------------------------------------------------------------------
+    var cuerpoPagos = document.getElementById('filasPagos');
+
+    function nombreDeFila(tr, i) {
+        return tr.querySelector('.fila-concepto').value.trim() || ('Regulación ' + (i + 1));
+    }
+
+    function agregarPago(idFila, fecha, importe) {
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td><select class="pago-fila" aria-label="Regulación a la que se imputa el pago"></select></td>' +
+            '<td><input type="date" class="fecha pago-fecha" aria-label="Fecha del pago"></td>' +
+            '<td><input type="text" class="pago-importe" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Importe pagado en pesos"></td>' +
+            '<td><input type="text" class="pago-uma" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Valor de la UMA a la fecha del pago">' +
+                '<span class="de-donde"></span></td>' +
+            '<td class="num"><span class="cifra-celda apagada pago-equivale">—</span></td>' +
+            '<td><button type="button" class="quitar" aria-label="Quitar este pago">×</button></td>';
+        cuerpoPagos.appendChild(tr);
+        opcionesDePago(tr.querySelector('.pago-fila'), idFila || '');
+        if (fecha) tr.querySelector('.pago-fecha').value = fecha;
+        if (importe) tr.querySelector('.pago-importe').value = importe;
+        ponerUmaDePago(tr);
+        // La fecha sugiere la UMA de ese pago; el campo se puede escribir encima.
+        tr.querySelector('.pago-fecha').addEventListener('input', function () { ponerUmaDePago(tr); });
+        tr.querySelector('.quitar').addEventListener('click', function () {
+            tr.remove();
+            calcular();
+        });
+        return tr;
+    }
+
+    // Las opciones del desplegable siguen a los renglones: el nombre cambia
+    // mientras se escribe, y un renglon nuevo tiene que poder elegirse.
+    function opcionesDePago(select, elegido) {
+        var filas = Array.prototype.slice.call(cuerpo.rows);
+        var html = '<option value="">Elegí…</option>';
+        filas.forEach(function (tr, i) {
+            html += '<option value="' + tr.dataset.id + '">' + escapar(nombreDeFila(tr, i)) + '</option>';
+        });
+        if (select.innerHTML !== html) select.innerHTML = html;
+        select.value = filas.some(function (tr) { return tr.dataset.id === elegido; }) ? elegido : '';
+    }
+
+    function pintarPagos(k, filas) {
+        var trsPagos = Array.prototype.slice.call(cuerpoPagos.rows);
+        var indicePorId = {};
+        filas.forEach(function (tr, i) { indicePorId[tr.dataset.id] = i; });
+
+        trsPagos.forEach(function (tr) {
+            var s = tr.querySelector('.pago-fila');
+            opcionesDePago(s, s.value);
+        });
+
+        var umaSaldo = document.getElementById('umaSaldo').value;
+        var sal = P.saldos({
+            cuenta: k,
+            regulaciones: filas.map(leerFila),
+            pagos: trsPagos.map(function (tr) {
+                var id = tr.querySelector('.pago-fila').value;
+                return {
+                    fila: id && indicePorId[id] !== undefined ? indicePorId[id] : -1,
+                    importe: tr.querySelector('.pago-importe').value,
+                    uma: tr.querySelector('.pago-uma').value
+                };
+            }),
+            umaSaldo: umaSaldo
+        });
+
+        // Cada pago: de donde salio su UMA, y cuanto cancela.
+        trsPagos.forEach(function (tr, j) {
+            var donde = tr.querySelector('.de-donde');
+            var o = origenDeUma(tr.querySelector('.pago-fecha').value, tr.querySelector('.pago-uma').value);
+            var id = tr.querySelector('.pago-fila').value;
+            var fila = id && indicePorId[id] !== undefined ? sal.filas[indicePorId[id]] : null;
+            // Solo importa la UMA del pago si la regulacion es en UMA.
+            donde.textContent = fila && fila.enUma && o ? (o.distinta ? 'distinta de la publicada' : 'la publicada ese día') : '';
+            donde.classList.toggle('distinta', !!(o && o.distinta));
+            donde.title = o ? o.texto : '';
+            var eq = tr.querySelector('.pago-equivale');
+            var n = sal.pagosEnUma[j];
+            eq.textContent = n !== null ? nf.format(n) + ' UMA' + (fila && fila.iva ? ' + IVA' : '') : (fila && !fila.enUma ? 'en pesos' : '—');
+            eq.classList.toggle('apagada', n === null);
+        });
+
+        // El saldo de cada regulacion que tiene algo que cobrar.
+        var html = '';
+        filas.forEach(function (tr, i) {
+            var s = sal.filas[i];
+            if (!(s.debido > 0)) return;
+            var iva = s.iva ? ' + IVA' : '';
+            var corresponde, pagado, falta;
+            if (s.enUma) {
+                corresponde = nf.format(s.debidoUma) + ' UMA' + iva;
+                pagado = pesos(s.pagado) + (s.pagos && isFinite(s.pagadoUma) ? '<span class="en-uma">' + nf.format(s.pagadoUma) + ' UMA' + iva + '</span>' : '');
+                if (!isFinite(s.saldoUma)) falta = '<span class="cifra-celda apagada">—</span>';
+                else falta = cifraSaldo(s.saldo, s.saldoUma, iva);
+            } else {
+                corresponde = pesos(s.debido);
+                pagado = pesos(s.pagado);
+                falta = cifraSaldo(s.saldo, null, '');
+            }
+            html += '<tr><td>' + escapar(nombreDeFila(tr, i)) + '</td>' +
+                '<td class="num"><span class="cifra-celda">' + corresponde + '</span></td>' +
+                '<td class="num"><span class="cifra-celda">' + pagado + '</span></td>' +
+                '<td class="num">' + falta + '</td></tr>';
+        });
+        document.getElementById('filasSaldos').innerHTML = html ||
+            '<tr><td colspan="4" class="sec">Cuando haya regulaciones con monto, acá se ve cuánto le falta cobrar a cada una.</td></tr>';
+
+        var total = document.getElementById('totalSaldo');
+        total.textContent = sal.total === null ? '—' : (sal.total < 0 ? 'Pagado de más: ' + pesos(-sal.total) : pesos(sal.total));
+        total.classList.toggle('de-mas', sal.total !== null && sal.total < 0);
+
+        // El pie de la UMA del saldo.
+        var fechaSaldo = document.getElementById('fechaSaldo').value;
+        var o = origenDeUma(fechaSaldo, umaSaldo);
+        var pie = document.getElementById('pieUmaSaldo');
+        pie.textContent = o ? o.texto : 'Con la fecha del saldo se sugiere la UMA publicada ese día.';
+        pie.classList.toggle('distinta', !!(o && o.distinta));
+
+        var msg = document.getElementById('msgPagos');
+        msg.innerHTML = sal.avisos.map(function (a) { return escapar(a.texto); }).join('<br>');
+        msg.classList.toggle('show', sal.avisos.length > 0);
+
+        var resumen = document.getElementById('resumenPagos');
+        resumen.textContent = !trsPagos.length ? 'Sin pagos cargados.'
+            : sal.total === null ? trsPagos.length + (trsPagos.length === 1 ? ' pago' : ' pagos') + ', falta algún dato.'
+            : sal.total < 0 ? 'Se pagó de más: ' + pesos(-sal.total) + '.'
+            : 'Faltan ' + pesos(sal.total) + (fechaSaldo ? ' al ' + dmy(fechaSaldo) : '') + '.';
+        return sal;
+    }
+
+    // Lo que falta, o lo pagado de mas, que es un dato y no se esconde.
+    function cifraSaldo(saldo, saldoUma, iva) {
+        var deMas = (saldoUma !== null ? saldoUma : saldo) < -0.005;
+        var enUma = saldoUma !== null ? '<span class="en-uma">' + nf.format(Math.abs(saldoUma)) + ' UMA' + iva + '</span>' : '';
+        var p = saldo === null ? '—' : pesos(Math.abs(saldo));
+        return '<span class="cifra-celda' + (deMas ? ' de-mas' : '') + '">' + (deMas ? 'De más: ' : '') + p + '</span>' + enUma;
+    }
+
+    // ----------------------------------------------------------------------
     // El calculo y la pantalla.
     // ----------------------------------------------------------------------
     function calcular() {
@@ -1019,8 +1438,10 @@
 
         pintarFilas(filas, regulados, r, uma, k.participacion);
         pintarResultado(r, monto, umaCaso, hayIva);
+        pintarPieUma();
+        var sal = pintarPagos(k, filas);
         document.getElementById('dibujo').innerHTML = monto > 0 ? dibujar(r) : '';
-        pintarImprimible(r, monto, filas, regulados, uma, umaCaso, hayIva, k.participacion);
+        pintarImprimible(r, monto, filas, regulados, uma, umaCaso, hayIva, k.participacion, sal);
 
         // El enlace se mantiene al dia en la barra de direcciones, y por eso el
         // boton de copiar puede decir "copialo de ahi" si el portapapeles no
@@ -1242,8 +1663,17 @@
         document.getElementById('tasaManual').checked = false;
         document.getElementById('tasaImporte').value = '';
         // La UMA NO se reinicia: es un dato del sistema, no del caso.
+        // La fecha de la liquidacion si: es del caso. Al borrarla vuelve la
+        // UMA vigente, porque la que estaba la habia puesto esa fecha.
+        var habiaFecha = !!document.getElementById('fechaLiq').value;
+        document.getElementById('fechaLiq').value = '';
+        if (habiaFecha) ponerUmaDeLiquidacion();
         cuerpo.innerHTML = '';
-        for (var i = 0; i < 3; i++) agregarFila();
+        for (var i = 0; i < RENGLONES; i++) agregarFila();
+        cuerpoPagos.innerHTML = '';
+        document.getElementById('fechaSaldo').value = hoyIso();
+        ponerUmaDeSaldo();
+        document.getElementById('pagos').open = false;
         calcular();
     }
 
@@ -1281,7 +1711,11 @@
     }
 
     function codificarCaso() {
-        var reg = Array.prototype.slice.call(cuerpo.rows).map(function (tr) {
+        // El numero de cada renglon EN EL ENLACE, que solo lleva los que tienen
+        // monto: los pagos se imputan a esa posicion.
+        var posicion = {};
+        var reg = [];
+        Array.prototype.forEach.call(cuerpo.rows, function (tr) {
             var o = {};
             var c = tr.querySelector('.fila-concepto').value.trim();
             var m = tr.querySelector('.fila-monto').value.trim();
@@ -1289,8 +1723,10 @@
             if (m) o.m = m;
             if (tr.querySelector('.fila-uma').checked) o.u = 1;
             if (tr.querySelector('.fila-iva').checked) o.v = 1;
-            return o;
-        }).filter(function (o) { return o.m; });
+            if (!o.m) return;
+            posicion[tr.dataset.id] = reg.length;
+            reg.push(o);
+        });
 
         var caso = { p: document.getElementById('montoProceso').value.trim(), r: reg };
         if (!document.getElementById('tasaEnBase').checked) caso.b = 0;
@@ -1298,6 +1734,24 @@
             caso.t = 1;
             caso.i = document.getElementById('tasaImporte').value.trim();
         }
+        // Desde el 20/11/2026: la fecha de la liquidacion, la del saldo si no
+        // es hoy, y los pagos. Las UMA de esas fechas no: se releen de la serie.
+        var f = document.getElementById('fechaLiq').value;
+        if (f) caso.f = f;
+        var h = document.getElementById('fechaSaldo').value;
+        if (h && h !== hoyIso()) caso.h = h;
+        var pagos = [];
+        Array.prototype.forEach.call(cuerpoPagos.rows, function (tr) {
+            var m = tr.querySelector('.pago-importe').value.trim();
+            if (!m) return;
+            var o = { m: m };
+            var id = tr.querySelector('.pago-fila').value;
+            if (posicion[id] !== undefined) o.r = posicion[id];
+            var d = tr.querySelector('.pago-fecha').value;
+            if (d) o.d = d;
+            pagos.push(o);
+        });
+        if (pagos.length) caso.g = pagos;
         return VERSION_ENLACE + '=' + aBase64Url(JSON.stringify(caso));
     }
 
@@ -1322,9 +1776,23 @@
         document.getElementById('tasaEnBase').checked = caso.b !== 0;
         document.getElementById('tasaManual').checked = !!caso.t;
         document.getElementById('tasaImporte').value = caso.i || '';
-        caso.r.forEach(function (o) { agregarFila(o.c || '', o.m || '', !!o.u, !!o.v); });
-        // Tres renglones como minimo, que es como arranca la pantalla.
-        while (cuerpo.rows.length < 3) agregarFila();
+        var ids = caso.r.map(function (o) { return agregarFila(o.c || '', o.m || '', !!o.u, !!o.v).dataset.id; });
+        // Los renglones de arranque como minimo, que es como abre la pantalla.
+        while (cuerpo.rows.length < RENGLONES) agregarFila();
+
+        // La fecha de la liquidacion y los pagos (desde el 20/11/2026; un
+        // enlace anterior no los trae y abre como antes). La UMA de cada fecha
+        // NO viene en el enlace: se vuelve a leer de la serie.
+        document.getElementById('fechaLiq').value = SerieUma.fechaValida(caso.f) ? caso.f : '';
+        if (caso.f) ponerUmaDeLiquidacion();
+        document.getElementById('fechaSaldo').value = SerieUma.fechaValida(caso.h) ? caso.h : hoyIso();
+        ponerUmaDeSaldo();
+        cuerpoPagos.innerHTML = '';
+        (Array.isArray(caso.g) ? caso.g : []).forEach(function (o) {
+            if (!o || typeof o !== 'object') return;
+            agregarPago(ids[o.r], SerieUma.fechaValida(o.d) ? o.d : '', o.m || '');
+        });
+        document.getElementById('pagos').open = cuerpoPagos.rows.length > 0;
         calcular();
     }
 
@@ -1345,7 +1813,7 @@
         });
     }
 
-    function pintarImprimible(r, monto, filas, regulados, uma, umaCaso, hayIva, participacion) {
+    function pintarImprimible(r, monto, filas, regulados, uma, umaCaso, hayIva, participacion, sal) {
         var caja = document.getElementById('imprimible');
         if (!(monto > 0) || !(r.totalRegulado > 0)) { caja.innerHTML = ''; return; }
 
@@ -1410,10 +1878,60 @@
                 'mediacion prejudicial&mdash; y la herramienta no elige: cargarlo o no fue ' +
                 'decision de quien armo este cuadro.</p>';
 
+        // Lo que falta pagar, solo si se cargo algun pago.
+        var pagosPapel = Array.prototype.slice.call(cuerpoPagos.rows).filter(function (tr) {
+            return tr.querySelector('.pago-importe').value.trim();
+        });
+        if (sal && pagosPapel.length) {
+            html += '<h2>Pagos a cuenta</h2>';
+            html += '<table><thead><tr><th>A quien</th><th>Fecha</th><th class="num">Importe</th>' +
+                    '<th class="num">UMA a esa fecha</th><th class="num">Equivale</th></tr></thead><tbody>';
+            Array.prototype.forEach.call(cuerpoPagos.rows, function (tr, j) {
+                var importe = tr.querySelector('.pago-importe').value.trim();
+                if (!importe) return;
+                var sel = tr.querySelector('.pago-fila');
+                var fecha = tr.querySelector('.pago-fecha').value;
+                var n = sal.pagosEnUma[j];
+                html += '<tr><td>' + escapar(sel.value ? sel.options[sel.selectedIndex].text : 'sin imputar') + '</td>' +
+                        '<td>' + (fecha ? dmy(fecha) : '&mdash;') + '</td>' +
+                        '<td class="num">' + pesos(P.numero(importe)) + '</td>' +
+                        '<td class="num">' + (n !== null ? pesos(P.numero(tr.querySelector('.pago-uma').value)) : '&mdash;') + '</td>' +
+                        '<td class="num">' + (n !== null ? nf.format(n) + ' UMA' : 'en pesos') + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            html += '<table><thead><tr><th>Regulacion</th><th class="num">Le corresponde</th>' +
+                    '<th class="num">Pagado</th><th class="num">Falta pagar</th></tr></thead><tbody>';
+            filas.forEach(function (tr, i) {
+                var s = sal.filas[i];
+                if (!(s.debido > 0)) return;
+                var iva = s.iva ? ' + IVA' : '';
+                var falta = s.saldo === null ? '&mdash;' : (s.saldo < 0 ? 'de mas ' : '') + pesos(Math.abs(s.saldo));
+                html += '<tr><td>' + escapar(nombreDeFila(tr, i)) + '</td>' +
+                        '<td class="num">' + (s.enUma ? nf.format(s.debidoUma) + ' UMA' + iva : pesos(s.debido)) + '</td>' +
+                        '<td class="num">' + pesos(s.pagado) + (s.enUma && isFinite(s.pagadoUma) && s.pagos ? '<br><span class="en-uma-papel">' + nf.format(s.pagadoUma) + ' UMA' + iva + '</span>' : '') + '</td>' +
+                        '<td class="num">' + falta + (s.enUma && isFinite(s.saldoUma) ? '<br><span class="en-uma-papel">' + nf.format(Math.abs(s.saldoUma)) + ' UMA' + iva + '</span>' : '') + '</td></tr>';
+            });
+            var fs = document.getElementById('fechaSaldo').value;
+            html += '</tbody><tfoot><tr><td>Total que falta pagar' + (fs ? ' al ' + dmy(fs) : '') + '</td><td></td><td></td>' +
+                    '<td class="num">' + (sal.total === null ? '&mdash;' : (sal.total < 0 ? 'de mas ' : '') + pesos(Math.abs(sal.total))) + '</td></tr></tfoot></table>';
+            html += '<p class="criterio">Cada pago a una regulacion en UMA se paso a UMA con el valor publicado ' +
+                    'a la fecha de ese pago, y lo que falta se expresa en pesos con la UMA de ' +
+                    (sal.umaSaldo > 0 ? pesos(sal.umaSaldo) : 'la fecha del saldo') + '. Con IVA, el pago se ' +
+                    'tomo con el IVA adentro. Las regulaciones en pesos se restan en pesos, sin intereses.</p>';
+        }
+
+        // De donde salio la UMA: la fecha de la liquidacion, o la vigente.
+        var fl = document.getElementById('fechaLiq').value;
+        var oLiq = origenDeUma(fl, document.getElementById('uma').value);
+        var deDonde = !fl
+            ? 'con el valor vigente al ' + new Date().toLocaleDateString('es-AR')
+            : oLiq && !oLiq.distinta
+                ? 'con el valor publicado a la fecha de la liquidacion, ' + dmy(fl)
+                : 'con un valor cargado a mano, distinto del publicado a la fecha de la liquidacion (' + dmy(fl) + ')';
         html += '<p class="pie">Prorrateo calculado en javiercuneo.com.ar &middot; ' +
                 'Herramienta de referencia: no sustituye el criterio del juez. ' +
-                'Las regulaciones expresadas en UMA se convirtieron con el valor vigente al ' +
-                new Date().toLocaleDateString('es-AR') + '.</p>';
+                'Las regulaciones expresadas en UMA se convirtieron ' + deDonde +
+                (uma > 0 ? ': ' + pesos(uma) : '') + '.</p>';
         html += '<p class="enlace">' + escapar(enlaceDelCaso()) + '</p>';
 
         caja.innerHTML = html;
@@ -1448,6 +1966,19 @@
         calcular();
     });
     document.getElementById('btnReiniciar').addEventListener('click', reiniciar);
+    document.getElementById('btnAgregarPago').addEventListener('click', function () {
+        // Si hay una sola regulacion con monto, el pago va a esa sin preguntar.
+        var conMonto = Array.prototype.filter.call(cuerpo.rows, function (tr) {
+            return tr.querySelector('.fila-monto').value.trim();
+        });
+        var tr = agregarPago(conMonto.length === 1 ? conMonto[0].dataset.id : '', '', '');
+        tr.querySelector(conMonto.length === 1 ? '.pago-fecha' : '.pago-fila').focus();
+        calcular();
+    });
+    // Las dos fechas que sugieren UMA. Van antes que el oyente del documento,
+    // que es el que calcula: primero se escribe la UMA, despues se cuenta.
+    document.getElementById('fechaLiq').addEventListener('input', ponerUmaDeLiquidacion);
+    document.getElementById('fechaSaldo').addEventListener('input', ponerUmaDeSaldo);
 
     // Un solo oyente en el documento en vez de uno por campo: las filas se
     // crean y se borran, y enganchar oyentes fila por fila es la forma de que
@@ -1457,12 +1988,13 @@
 
     // Un caso que viene por enlace manda sobre la pantalla vacia. Si el
     // fragmento no dice nada ---o dice cualquier cosa--- se arranca como
-    // siempre: tres renglones en blanco.
+    // siempre: cinco renglones en blanco.
     var casoInicial = decodificarCaso(location.hash);
     if (casoInicial) {
         cargarCaso(casoInicial);
     } else {
-        for (var k = 0; k < 3; k++) agregarFila();
+        for (var k = 0; k < RENGLONES; k++) agregarFila();
+        document.getElementById('fechaSaldo').value = hoyIso();
         calcular();
     }
     fetchUma();
@@ -1478,6 +2010,7 @@
     };
     // Las usa el driver del banco para armar el caso.
     window.agregarFila = agregarFila;
+    window.agregarPago = agregarPago;
     window.reiniciar = reiniciar;
     window.calcular = calcular;
     window.codificarCaso = codificarCaso;
