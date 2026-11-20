@@ -963,6 +963,7 @@
 <script src="js/importes.js"></script>
 <script src="js/serie-uma.js"></script>
 <script src="js/prorrateo.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
 (function () {
     'use strict';
@@ -1998,6 +1999,61 @@
         calcular();
     }
     fetchUma();
+
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula. El estado es el
+    // del enlace del caso ---codificarCaso() y cargarCaso()--- mas el valor de
+    // la UMA, que el enlace no lleva: una UMA reemplazada a mano es justo lo
+    // que se olvida. Limpiar es el boton Reiniciar, y ademas vuelve la UMA
+    // vigente, que Reiniciar a proposito no toca.
+    // ----------------------------------------------------------------------
+    (function () {
+        function caso() {
+            var c = codificarCaso();
+            return JSON.parse(desdeBase64Url(c.slice(VERSION_ENLACE.length + 1)));
+        }
+        function umaAMano() {
+            return !document.getElementById('fechaLiq').value && VIGENTE !== null &&
+                document.getElementById('uma').value !== valorEnCampo(VIGENTE);
+        }
+        function etiqueta(id) { return document.getElementById(id).closest('label'); }
+        VueltaACero.instalar({
+            contenedor: document.querySelector('.tablero > .panel'),
+            limpiar: function () {
+                reiniciar();
+                if (VIGENTE) document.getElementById('uma').value = valorEnCampo(VIGENTE);
+                calcular();
+            },
+            leer: function () {
+                return { codigo: codificarCaso(), uma: document.getElementById('uma').value };
+            },
+            poner: function (e) {
+                cargarCaso(decodificarCaso('#' + e.codigo));
+                document.getElementById('uma').value = e.uma;
+                calcular();
+            },
+            enCero: function () {
+                var c = caso();
+                return !c.p && !c.r.length && c.b === undefined && !c.t && !c.f && !c.g && !c.h && !umaAMano();
+            },
+            resumen: function (e) {
+                var c = JSON.parse(desdeBase64Url(e.codigo.slice(VERSION_ENLACE.length + 1)));
+                var partes = [];
+                if (c.p) partes.push('proceso de $ ' + c.p);
+                if (c.r.length) partes.push(c.r.length + (c.r.length === 1 ? ' regulación' : ' regulaciones'));
+                if (c.f) partes.push('liquidación del ' + dmy(c.f));
+                if (c.g) partes.push(c.g.length + (c.g.length === 1 ? ' pago' : ' pagos'));
+                partes.push('UMA de $ ' + e.uma);
+                return partes.join(', ');
+            },
+            marcas: [
+                { elemento: etiqueta('tasaEnBase'), distinto: function () { return !document.getElementById('tasaEnBase').checked; } },
+                { elemento: etiqueta('tasaManual'), distinto: function () { return document.getElementById('tasaManual').checked; } },
+                { elemento: document.querySelector('label.rotulo[for="uma"]'), distinto: umaAMano }
+            ]
+        });
+    })();
 
     // Para el banco de pruebas: la cuenta, consultable sin tocar el DOM. Desde
     // el 29/10/2026 es la de js/prorrateo.js; el nombre se conserva porque lo

@@ -811,6 +811,7 @@
 
 <script src="js/importes.js"></script>
 <script src="js/tasa.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
 (function () {
     'use strict';
@@ -1897,6 +1898,62 @@
     pintarExenciones();
     calcular();
     traerMontoFijo();
+
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula. El estado es el
+    // del enlace del caso ---codificarCaso() y cargarCaso(), los mismos del
+    // boton Copiar el enlace--- sin el monto fijo, que es un dato del sistema
+    // y vuelve solo. Limpiar es reiniciar(), el boton Reiniciar.
+    // ----------------------------------------------------------------------
+    (function () {
+        function leerEstado() {
+            var c = JSON.parse(desdeBase64Url(codificarCaso().slice(VERSION_ENLACE.length + 1)));
+            delete c.f;
+            return c;
+        }
+        function enCero() {
+            var c = leerEstado();
+            if (c.s !== SUPUESTOS[0].id || c.d || c.r.length !== 1) return false;
+            var r = c.r[0];
+            return !r.n && !r.k && !r.i && !r.p && !r.x && r.s === undefined;
+        }
+        function visible(el) { return el && !el.hidden; }
+        VueltaACero.instalar({
+            contenedor: document.querySelector('.panel'),
+            limpiar: reiniciar,
+            leer: leerEstado,
+            poner: function (c) {
+                cargarCaso(decodificarCaso('#' + VERSION_ENLACE + '=' + aBase64Url(JSON.stringify(c))));
+            },
+            enCero: enCero,
+            resumen: function (c) {
+                var sup = porId(SUPUESTOS, c.s);
+                var conImporte = c.r.filter(function (r) { return r.i; }).length;
+                return (sup ? sup.rotulo.toLowerCase() : 'otro supuesto') + ', ' + c.r.length +
+                    (c.r.length === 1 ? ' renglón' : ' renglones') +
+                    (conImporte ? ' (' + conImporte + ' con importe)' : '');
+            },
+            marcas: function () {
+                var lista = [{
+                    elemento: document.getElementById('casillaTestamento'),
+                    distinto: function () { return document.getElementById('esTestamento').checked; }
+                }];
+                filas().forEach(function (tr) {
+                    var ext = tr.querySelector('.fila-caja-extranha');
+                    var sob = tr.querySelector('.fila-caja-sobretasa');
+                    lista.push({ elemento: ext, distinto: function () {
+                        return visible(ext) && tr.querySelector('.fila-extranha').checked;
+                    } });
+                    lista.push({ elemento: sob, distinto: function () {
+                        return visible(sob) && (!tr.querySelector('.fila-consobretasa').checked ||
+                            tr.querySelector('.fila-sobretasa').value !== '5');
+                    } });
+                });
+                return lista;
+            }
+        });
+    })();
 
     // Para el banco de pruebas y para el imprimible: la cuenta y las tablas de
     // la ley, consultables sin tocar el DOM.

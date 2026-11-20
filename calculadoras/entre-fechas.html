@@ -482,6 +482,7 @@
 <script src="js/dias-propios.js"></script>
 <script src="js/dibujo-plazo.js"></script>
 <script src="js/enlace.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script src="js/calcula-solo.js"></script>
 <script>
     var YEARS = [];
@@ -844,6 +845,41 @@
             return 'Estos datos vienen del enlace. Revisá qué días se cuentan y apretá Calcular.';
         }
     });
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: copia y repone
+    // los campos, y limpiar es el boton Limpiar de esta pantalla. El estado
+    // de arranque es el que deja ese boton.
+    // ----------------------------------------------------------------------
+    (function () {
+        var c = VueltaACero.campos(['startDay', 'startMonth', 'startYear', 'endDay', 'endMonth', 'endYear',
+                                    'includeStart', 'includeEnd', 'businessDays']);
+        function etiqueta(id) { return document.getElementById(id).closest('label'); }
+        function tildada(id) { return document.getElementById(id).checked; }
+        VueltaACero.instalar({
+            contenedor: document.querySelector('.tablero > .panel'),
+            limpiar: resetForm,
+            leer: c.leer,
+            poner: c.poner,
+            cero: function () {
+                return { startDay: '', startMonth: '', startYear: '', endDay: '', endMonth: '', endYear: '',
+                         includeStart: true, includeEnd: true, businessDays: false };
+            },
+            resumen: function (e) {
+                var partes = ['del ' + e.startDay + '/' + e.startMonth + '/' + e.startYear +
+                              ' al ' + e.endDay + '/' + e.endMonth + '/' + e.endYear];
+                if (!e.includeStart) partes.push('sin el día de inicio');
+                if (!e.includeEnd) partes.push('sin el día de fin');
+                if (e.businessDays) partes.push('sólo días hábiles');
+                return partes.join(', ');
+            },
+            marcas: [
+                { elemento: etiqueta('includeStart'), distinto: function () { return !tildada('includeStart'); } },
+                { elemento: etiqueta('includeEnd'), distinto: function () { return !tildada('includeEnd'); } },
+                { elemento: etiqueta('businessDays'), distinto: function () { return tildada('businessDays'); } }
+            ]
+        });
+    })();
 </script>
 </body>
 </html>

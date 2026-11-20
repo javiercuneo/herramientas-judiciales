@@ -489,6 +489,7 @@
     <script src="js/plazos.js"></script>
     <script src="js/dias-propios.js"></script>
     <script src="js/enlace.js"></script>
+    <script src="js/vuelta-a-cero.js"></script>
     <script src="js/calcula-solo.js"></script>
 <script>
     const apiStatus = document.getElementById('apiStatus');
@@ -781,6 +782,30 @@
             }
         }
     });
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: copia y repone
+    // los campos, y limpiar es el boton Limpiar de esta pantalla. El estado
+    // de arranque es el que deja ese boton.
+    // ----------------------------------------------------------------------
+    (function () {
+        var c = VueltaACero.campos(['plazo', 'customValue', 'day', 'month', 'year']);
+        VueltaACero.instalar({
+            contenedor: form,
+            limpiar: function () { document.getElementById('clearBtn').click(); },
+            leer: c.leer,
+            poner: c.poner,
+            cero: function () { return { plazo: '', customValue: '', day: '', month: '', year: '' }; },
+            resumen: function (e) {
+                var sel = document.getElementById('plazo');
+                var opcion = Array.prototype.filter.call(sel.options, function (o) { return o.value === e.plazo; })[0];
+                var partes = [];
+                if (e.plazo) partes.push(e.plazo === 'custom' ? 'prescripción menor de ' + (e.customValue || '?') + ' meses' : opcion.text);
+                if (e.day || e.month || e.year) partes.push('último acto del ' + e.day + '/' + e.month + '/' + e.year);
+                return partes.join(', ');
+            }
+        });
+    })();
 </script>
 </body>
 </html>

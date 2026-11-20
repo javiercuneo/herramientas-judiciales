@@ -7286,3 +7286,20 @@ viven en `index.html`, `README.md`, `documentacion.html` y la tabla de
 `01_PROCESOS.md`, y **`npm run verificar-honorio` las compara contra el motor**,
 con el clon de `honorio/` y fuera de CI. Lo que el script no ve es la prosa de
 al lado, que envejece igual.
+
+### La vuelta a cero, en las demás — 20/11
+
+El mismo día, a pedido de Javier («seguimos con las demás calculadoras»), la
+vuelta a cero pasó a caducidad, entre-fechas, mora, regresiva, mediación,
+ejecución contra el Estado, tasa y prorrateo. El cero de cada una es el que deja
+su propio botón Limpiar o Reiniciar —antelación 5 días, 10 y 10 en mora, las dos
+casillas de «contar el día» tildadas—, así que no hubo que decidir ninguno. El
+módulo sumó `campos(ids)` para las de pocos campos fijos y `enCero` para las de
+renglones, donde el estado es el del enlace del caso. En mediación y prorrateo
+**un UHOM o una UMA reemplazados a mano** cuentan como «cambiado»: el campo se ve
+igual de lleno que con el vigente, y es lo que se olvida. Se probó cada una
+cargando un caso, simulando dieciséis minutos y recuperando: las ocho volvieron
+al mismo resultado. Apareció un detalle en mediación —Limpiar vuelve a pedir el
+UHOM y la marca no veía cuándo llegaba— y se arregló. **`distancia` quedó
+afuera**: sus puntos salen de consultas externas que no se pueden reponer, y lo
+que tiene elegido está a la vista.

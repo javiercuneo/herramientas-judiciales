@@ -41,9 +41,21 @@
     //     leer:     function () { return {...} },  // objeto plano
     //     poner:    function (estado) {...},
     //     cero:     function () { return {...} },  // mismo formato que leer
+    //       --- o, en vez de `cero` ---
+    //     enCero:   function () { return bool },   // cuando el cero no es un
+    //                                              // objeto: renglones, datos
+    //                                              // que el sistema carga solo
     //     resumen:  function (estado) { return 'texto corto' },
     //     marcas:   [{ elemento: nodo, distinto: function () { return bool } }]
+    //               --- o una funcion que devuelve esa lista, si los
+    //               elementos se crean y se borran (renglones) ---
     //   })
+    //
+    // Para las pantallas de pocos campos fijos, `VueltaACero.campos(ids)` arma
+    // `leer` y `poner` desde los ids: valor, o tildado si es una casilla.
+    // `poner` escribe todo y DESPUES avisa `input` y `change` a cada campo,
+    // para que la pantalla haga lo que hace cuando la persona escribe:
+    // mostrar lo que corresponde y calcular sola.
     // ---------------------------------------------------------------------
 
     var MINUTOS = 15;
@@ -81,7 +93,8 @@
         // Un <span> en el DOM y no un ::after: el lector de pantalla lo lee
         // como parte del rotulo («Automatica, cambiado»).
         function marcar() {
-            (op.marcas || []).forEach(function (m) {
+            var lista = typeof op.marcas === 'function' ? op.marcas() : (op.marcas || []);
+            lista.forEach(function (m) {
                 var el = m.elemento;
                 if (!el) return;
                 var si = !!m.distinto();
@@ -139,8 +152,8 @@
         // ---- el reloj ----------------------------------------------------
         function revisar() {
             if (Date.now() - ultimo < minutos * 60 * 1000) return;
+            if (op.enCero ? op.enCero() : iguales(op.leer(), op.cero())) return;
             var antes = op.leer();
-            if (iguales(antes, op.cero())) return;
             op.limpiar();
             // El reloj vuelve a empezar: sin esto la proxima revision, con el
             // mismo `ultimo`, podia limpiar otra vez y pisar lo guardado con
@@ -180,5 +193,27 @@
         return { marcar: marcar, revisar: revisar };
     }
 
-    global.VueltaACero = { instalar: instalar, MINUTOS: MINUTOS };
+    function campos(ids) {
+        function el(id) { return document.getElementById(id); }
+        function esCasilla(e) { return e.type === 'checkbox' || e.type === 'radio'; }
+        return {
+            leer: function () {
+                var o = {};
+                ids.forEach(function (id) { var e = el(id); o[id] = esCasilla(e) ? e.checked : e.value; });
+                return o;
+            },
+            poner: function (estado) {
+                ids.forEach(function (id) {
+                    var e = el(id);
+                    if (esCasilla(e)) e.checked = !!estado[id]; else e.value = estado[id];
+                });
+                ids.forEach(function (id) {
+                    el(id).dispatchEvent(new Event('input', { bubbles: true }));
+                    el(id).dispatchEvent(new Event('change', { bubbles: true }));
+                });
+            }
+        };
+    }
+
+    global.VueltaACero = { instalar: instalar, campos: campos, MINUTOS: MINUTOS };
 })(window);

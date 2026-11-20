@@ -411,6 +411,7 @@
 <script src="js/dibujo-plazo.js"></script>
 <script src="js/enlace.js"></script>
 <script src="js/calcula-solo.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
     (function() {
         let datosCargados = false;
@@ -737,6 +738,31 @@
             mesInput.addEventListener('input', function () {
                 if (this.value.length === 2) anioInput.focus();
             });
+
+            // ----------------------------------------------------------------------
+            // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+            // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: copia y repone
+            // los campos, y limpiar es el boton Limpiar de esta pantalla. El estado
+            // de arranque es el que deja ese boton.
+            // ----------------------------------------------------------------------
+            (function () {
+                var c = VueltaACero.campos(['dia', 'mes', 'anio', 'diasAntelacion']);
+                var rotulo = document.getElementById('diasAntelacion').closest('.campo').querySelector('.rotulo');
+                VueltaACero.instalar({
+                    contenedor: document.querySelector('.tablero > .panel'),
+                    limpiar: resetear,
+                    leer: c.leer,
+                    poner: c.poner,
+                    cero: function () { return { dia: '', mes: '', anio: '', diasAntelacion: '5' }; },
+                    resumen: function (e) {
+                        return 'fecha objetivo ' + e.dia + '/' + e.mes + '/' + e.anio + ', ' +
+                            e.diasAntelacion + ' días hábiles de antelación';
+                    },
+                    marcas: [
+                        { elemento: rotulo, distinto: function () { return document.getElementById('diasAntelacion').value !== '5'; } }
+                    ]
+                });
+            })();
         });
     })();
 </script>

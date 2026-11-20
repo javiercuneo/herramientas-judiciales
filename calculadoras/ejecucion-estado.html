@@ -658,6 +658,7 @@
     </p>
 </div>
 
+<script src="js/vuelta-a-cero.js"></script>
 <script>
 (function () {
     'use strict';
@@ -1213,6 +1214,35 @@
 
     pintarNormas();
     pintar();
+
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: copia y repone
+    // los campos, y limpiar es reiniciar(), el boton Reiniciar.
+    // ----------------------------------------------------------------------
+    (function () {
+        var c = VueltaACero.campos(['oblDia', 'oblMes', 'oblAnio', 'notDia', 'notMes', 'notAnio', 'certificacion']);
+        VueltaACero.instalar({
+            contenedor: document.querySelector('.panel'),
+            limpiar: reiniciar,
+            leer: c.leer,
+            poner: c.poner,
+            cero: function () {
+                return { oblDia: '', oblMes: '', oblAnio: '', notDia: '', notMes: '', notAnio: '', certificacion: false };
+            },
+            resumen: function (e) {
+                var partes = [];
+                if (e.oblDia || e.oblMes || e.oblAnio) partes.push('obligación del ' + e.oblDia + '/' + e.oblMes + '/' + e.oblAnio);
+                if (e.notDia || e.notMes || e.notAnio) partes.push('condena notificada el ' + e.notDia + '/' + e.notMes + '/' + e.notAnio);
+                if (e.certificacion) partes.push('partida agotada');
+                return partes.join(', ');
+            },
+            marcas: [
+                { elemento: document.getElementById('chipCert'),
+                  distinto: function () { return document.getElementById('certificacion').checked; } }
+            ]
+        });
+    })();
 
     // Para el banco de pruebas: la cuenta y las tres tablas, consultables sin
     // tocar el DOM.

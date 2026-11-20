@@ -361,6 +361,7 @@
 <script src="js/dibujo-plazo.js"></script>
 <script src="js/enlace.js"></script>
 <script src="js/calcula-solo.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
 'use strict';
 
@@ -687,6 +688,32 @@ EnlaceCaso.aplicar({
             'y los días para pagar, y apretá Calcular.';
     }
 });
+// ----------------------------------------------------------------------
+// La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+// (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: copia y repone
+// los campos, y limpiar es el boton Limpiar de esta pantalla. El estado
+// de arranque es el que deja ese boton.
+// ----------------------------------------------------------------------
+(function () {
+    var c = VueltaACero.campos(['d_dia', 'd_mes', 'd_anio', 'diasHabiles', 'plazoDias']);
+    function v(id) { return document.getElementById(id).value; }
+    function rotulo(id) { return document.querySelector('label.rotulo[for="' + id + '"]'); }
+    VueltaACero.instalar({
+        contenedor: formulario,
+        limpiar: function () { document.getElementById('limpiar').click(); },
+        leer: c.leer,
+        poner: c.poner,
+        cero: function () { return { d_dia: '', d_mes: '', d_anio: '', diasHabiles: '10', plazoDias: '10' }; },
+        resumen: function (e) {
+            return 'notificación del ' + e.d_dia + '/' + e.d_mes + '/' + e.d_anio + ', ' +
+                e.diasHabiles + ' días hábiles hasta que quede firme y ' + e.plazoDias + ' corridos para pagar';
+        },
+        marcas: [
+            { elemento: rotulo('diasHabiles'), distinto: function () { return v('diasHabiles') !== '10'; } },
+            { elemento: rotulo('plazoDias'), distinto: function () { return v('plazoDias') !== '10'; } }
+        ]
+    });
+})();
 </script>
 </body>
 </html>

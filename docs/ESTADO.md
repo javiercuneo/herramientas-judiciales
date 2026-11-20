@@ -395,11 +395,11 @@ son los suyos. El botón Calcular queda, y es el que muestra los errores.
 **Vencimientos arranca con la fecha de hoy** y tres botones de mes; el buscador
 del Código va cerrado al final.
 
-**La vuelta a cero, desde el 20/11, sólo en vencimientos** (`js/vuelta-a-cero.js`):
+**La vuelta a cero, desde el 20/11, en todas menos `distancia`** (`js/vuelta-a-cero.js`):
 lo que no está en su valor de arranque dice «cambiado», y **a los 15 minutos sin
 tocarla, si no está en cero, se limpia sola** —con la hora, lo que tenía y
-«Recuperar lo anterior»—. No calcula: llama al Limpiar. **Falta llevarlo a las
-otras**: cada una le da `leer`, `poner`, `cero` y sus marcas.
+«Recuperar lo anterior»—. No calcula: **el cero es el que deja el Limpiar de
+cada una**, y un UHOM o una UMA cambiados a mano cuentan. Detalle en `HISTORIA.md`.
 
 **Las teclas 1-6 se rompieron dos veces y las dos estuvieron publicadas**: un
 evento de teclado no cruza de un iframe al de arriba, así que el oyente se
@@ -526,7 +526,7 @@ aritmética y conectores sobre el mismo motor. Datos por URL reescribible
   no toca el reparto. **Dos criterios a confirmar por Javier**, escritos en
   pantalla: cada pago a una regulación en UMA se pasa a UMA con la de su fecha,
   y con IVA el pago lleva el IVA adentro. El enlace suma `f`, `h` y `g`; las UMA
-  no viajan. **Sin vuelta a cero todavía.**
+  no viajan.
 
 ### El cuarto consumidor, que no pasa por los conectores
 

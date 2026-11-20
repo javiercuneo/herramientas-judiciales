@@ -472,6 +472,7 @@
 </div>
 
 <script src="js/importes.js"></script>
+<script src="js/vuelta-a-cero.js"></script>
 <script>
 (function () {
     'use strict';
@@ -590,6 +591,11 @@
         return mes ? mes + ' de ' + partes[0] : vigencia;
     }
 
+    // El UHOM que trajo la serie, tal como quedo escrito en el campo. Lo usa
+    // la vuelta a cero (abajo) para saber si el campo se reemplazo a mano.
+    var UHOM_CARGADO = null;
+    var marcasDeCero = null;
+
     function fetchUhom() {
         var inputUhom = document.getElementById('uhom');
         var status = document.getElementById('statusUhom');
@@ -605,6 +611,9 @@
                 if (!vigente) throw new Error('la serie no tiene ningún valor vigente');
 
                 inputUhom.value = vigente.valor.toLocaleString('es-AR');
+                UHOM_CARGADO = inputUhom.value;
+                // El valor llega despues del Limpiar: la marca tiene que verlo.
+                if (marcasDeCero) marcasDeCero.marcar();
                 // Se dice DESDE CUANDO rige, y no solo el numero. Es el dato
                 // que le permite a quien lo usa notar que la serie quedo corta:
                 // un UHOM que rige desde hace medio año seguramente ya no es el
@@ -753,6 +762,38 @@
     });
 
     fetchUhom();
+
+    // ----------------------------------------------------------------------
+    // La marca «cambiado» y la vuelta a cero a los quince minutos sin usarla
+    // (js/vuelta-a-cero.js; Javier, 20/11/2026). No calcula: limpiar es el
+    // boton Limpiar, que vuelve a pedir el UHOM vigente. Lo que se marca es un
+    // UHOM reemplazado a mano: es el que se olvida, porque el campo se ve
+    // igual de lleno que con el vigente.
+    // ----------------------------------------------------------------------
+    (function () {
+        function v(id) { return document.getElementById(id).value; }
+        function uhomAMano() { return UHOM_CARGADO !== null && v('uhom') !== UHOM_CARGADO; }
+        marcasDeCero = VueltaACero.instalar({
+            contenedor: document.querySelector('.tablero > .panel'),
+            limpiar: limpiar,
+            leer: function () { return { monto: v('monto'), uhom: v('uhom') }; },
+            poner: function (e) {
+                document.getElementById('monto').value = e.monto;
+                document.getElementById('uhom').value = e.uhom;
+                calcular();
+            },
+            enCero: function () { return v('monto') === '' && !uhomAMano(); },
+            resumen: function (e) {
+                var partes = [];
+                if (e.monto) partes.push('monto del asunto $ ' + e.monto);
+                if (UHOM_CARGADO !== null && e.uhom !== UHOM_CARGADO) partes.push('UHOM cargado a mano en $ ' + e.uhom);
+                return partes.join(', ');
+            },
+            marcas: [
+                { elemento: document.querySelector('label.rotulo[for="uhom"]'), distinto: uhomAMano }
+            ]
+        });
+    })();
 
     // Para el banco de pruebas: la escala y el computo, consultables sin tocar
     // el DOM. No los usa la pantalla.
