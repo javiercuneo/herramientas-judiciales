@@ -1806,8 +1806,15 @@
         return '<option value="' + s.id + '">' + s.rotulo + '</option>';
     }).join('');
 
+    // La pantalla abre en sucesion (Javier, 20/11/2026: «es el que más uso»),
+    // suelta y en el tablero. Es solo el desplegable de arranque: el orden de
+    // la lista y el motor ---que los conectores llaman sin pantalla--- no
+    // cambian, y un enlace que trae su supuesto lo sigue mandando.
+    var SUPUESTO_DE_ARRANQUE = 'sucesion';
+    document.getElementById('supuesto').value = SUPUESTO_DE_ARRANQUE;
+
     function reiniciar() {
-        document.getElementById('supuesto').value = SUPUESTOS[0].id;
+        document.getElementById('supuesto').value = SUPUESTO_DE_ARRANQUE;
         document.getElementById('esTestamento').checked = false;
         cuerpo.innerHTML = '';
         rearmarItems();
@@ -1914,7 +1921,7 @@
         }
         function enCero() {
             var c = leerEstado();
-            if (c.s !== SUPUESTOS[0].id || c.d || c.r.length !== 1) return false;
+            if (c.s !== SUPUESTO_DE_ARRANQUE || c.d || c.r.length !== 1) return false;
             var r = c.r[0];
             return !r.n && !r.k && !r.i && !r.p && !r.x && r.s === undefined;
         }

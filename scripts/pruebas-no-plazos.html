@@ -240,8 +240,8 @@ const DRIVERS = {
     // remapeo: es un error, y salta acá.
     //
     // LA TRAMPA DEL IFRAME QUE SE REUSA se resuelve con reiniciar(), que
-    // ademas devuelve el supuesto al primero: sin eso un caso de sucesion le
-    // dejaria la sucesion puesta al siguiente.
+    // ademas devuelve el supuesto al de arranque ---sucesion desde el
+    // 20/11/2026---: sin eso un caso le dejaria su supuesto puesto al siguiente.
     //
     // EL ORDEN IMPORTA Y ES EL DE LA PERSONA: primero el supuesto ---que
     // rearma los items de todas las lineas--- y despues cada linea. Poner el
@@ -701,7 +701,7 @@ const FIJADOS = [
         rotulo: 'Sumas de dinero: el 3 % del art. 2',
         campos: { supuesto: 'demanda', lineas: [{ item: 'sumas', importe: '10000000' }] },
         esperado: 'total $ 300.000,00 · por línea $ 300.000,00',
-        porque: 'El juicio corriente, que es el caso mas comun de todos. La base es el monto reclamado con intereses (art. 4 inc. a) y la alicuota la general del art. 2. Es ademas el supuesto por omision: la pantalla abre asi.'
+        porque: 'El juicio corriente, que es el caso mas comun de todos. La base es el monto reclamado con intereses (art. 4 inc. a) y la alicuota la general del art. 2. Hasta el 20/11/2026 era tambien el supuesto por omision; desde ese dia la pantalla abre en sucesion.'
     },
     {
         calc: 'tasa',

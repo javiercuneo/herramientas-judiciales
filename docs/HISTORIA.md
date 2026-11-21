@@ -7303,3 +7303,12 @@ al mismo resultado. Apareció un detalle en mediación —Limpiar vuelve a pedir
 UHOM y la marca no veía cuándo llegaba— y se arregló. **`distancia` quedó
 afuera**: sus puntos salen de consultas externas que no se pueden reponer, y lo
 que tiene elegido está a la vista.
+
+### Tasa abre en sucesión — 20/11
+
+Pedido de Javier: «el default fuera sucesión porque es el que más uso», suelta y
+en el tablero. Es `SUPUESTO_DE_ARRANQUE` en `tasa.html`, que usan el arranque,
+Reiniciar y la vuelta a cero. No cambia el orden de la lista ni el motor —los
+conectores siguen cayendo en el primero cuando no se les dice nada—, y un enlace
+que trae su supuesto lo sigue mandando. El banco no dependía del arranque: cada
+caso pone el suyo.
