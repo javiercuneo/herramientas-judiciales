@@ -128,11 +128,9 @@ con su caso de prueba. **El borde que quedó de cada regla está en
     correrlo y mirar qué se movió.** Cómo se corre, en el plan. Hoy da 30 de 40
     iguales.
 
-- **Falta publicar el ledger, y nada más.** El lado de acá ya salió
-  —`js/enlace.js` está en el sitio y `vencimientos.html` lo carga; comprobado el
-  16/9—, así que la calculadora abre con los datos puestos apenas el ledger
-  publique el suyo, que hoy arma el `#` sólo en su copia local (`?v=25`). Ver
-  [El caso en el enlace](#el-caso-en-el-enlace).
+- **Falta publicar el ledger, y nada más.** Lo de acá ya salió (`js/enlace.js`,
+  16/9): abre con los datos apenas el ledger publique su `#`, que hoy arma sólo
+  en local (`?v=25`). Ver [El caso en el enlace](#el-caso-en-el-enlace).
 - **Faltan las capturas del tablero en la landing.** Hoy hay un plano en SVG,
   que es la estructura y no la pantalla. Se hacen cuando el tablero deje de
   moverse —las de Honorio ya envejecieron dos veces— y **hay que pedir el panel
@@ -278,10 +276,11 @@ Ninguno urgente y ninguno bloqueante.
   en la línea que aparece al elegirlo. **Decir de menos no miente; redondear
   sí.** El caso de los arts. 542, 346 y 338 que lo decidió, en
   [`HISTORIA.md`](HISTORIA.md).
-- **`uma-uhom` no habla de demoras, y no hay que volver a agregarlas** —«suena
-  como que le critico a la Corte lo que tardó»—. **La fecha del acto se quedó**:
-  es un dato y no una demora, y dice si un valor ya existía el día de la
-  regulación. El crudo sigue en `data/serie-uma.json`, con `sin_demora` y todo.
+- **`uma-uhom` no habla de demoras** —«suena como que le critico a la Corte lo
+  que tardó»—. **La fecha del acto se quedó**: dice si un valor ya existía.
+- **La calculadora de `uma-uhom` va arriba de la serie, y sus criterios son de
+  Javier** (23/11): IVA 21 %, interés simple sobre el capital **con** IVA, días
+  = diferencia / 365. Están en `js/liquidacion-uma.js`; no se cambian sin él.
 - **Las imágenes del sitio se dibujan a mano y no están en Archivo.**
   `npm run og-uma` —la de la UMA, que se regenera con cada valor nuevo y lleva
   la vigencia al lado del número— y `npm run imagenes` —el ícono JC y la
@@ -335,6 +334,7 @@ a propósito**: un control que nunca falló no es un control.
 | `npm run verificar-tasa` | La tasa de justicia: 2500 casos contra la pantalla en Chromium, igualdad exacta |
 | `npm run verificar-prorrateo` | El prorrateo del art. 730: 2500 casos contra la pantalla en Chromium, igualdad exacta |
 | `npm run verificar-pagos` | Los pagos a cuenta del prorrateo y la UMA publicada a una fecha, contra cuentas a mano: 34, en Node |
+| `npm run verificar-liquidacion-uma` | La calculadora de `uma-uhom`: IVA, interés simple y fechas dd/mm/aaaa, contra cuentas a mano: 28, en Node |
 | `npm run verificar-importes` | El lector único de importes: 44 lecturas fijas, ningún lector propio en el sitio, mediación y uma-uhom en Chromium |
 | `npm run verificar-conectores` | Los dos transportes de `conectores/`: plazos, anonimización, tasa y prorrateo: 145 |
 | `npm run verificar-acordada` | Que la tabla de la Acordada 5/2010 diga lo que dice el anexo: 90 |

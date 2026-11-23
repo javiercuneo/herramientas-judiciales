@@ -153,6 +153,11 @@ jobs:
       - name: Verificar los pagos a cuenta y la UMA por fecha
         run: npm run verificar-pagos
 
+      # La calculadora de uma-uhom.html: IVA, interes simple entre dos fechas
+      # y fechas dd/mm/aaaa (js/liquidacion-uma.js), contra cuentas a mano. Node.
+      - name: Verificar la calculadora de la UMA
+        run: npm run verificar-liquidacion-uma
+
       # Un solo lector de importes para todo el sitio (calculadoras/js/
       # importes.js, desde el 29/10/2026): que lea lo que tiene que leer, que
       # ninguna pantalla tenga uno propio, y que mediacion y uma-uhom avisen lo

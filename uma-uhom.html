@@ -244,8 +244,39 @@ tbody tr.futuro td { color: var(--faint); }
 .notas li { font-size: .84rem; color: var(--faint); max-width: 68ch; }
 .notas .marca { margin-right: 5px; margin-left: 0; }
 
-/* ---------- Conversor UMA <-> pesos ---------- */
-.conversor { padding: 16px 20px 14px; border-bottom: 1px solid var(--hair); background: var(--sunk); }
+/* ---------- La calculadora ----------
+   Es lo que mas se usa de la pagina, y se le nota: la unica caja con el
+   borde y la cabecera en el color de acento, y el total en el mismo cuerpo
+   que las cifras de las tarjetas. */
+.liquidar { padding-block: 0 34px; }
+.calc {
+  background: var(--card); border: 1px solid var(--accent);
+  border-radius: calc(var(--radius) * 2); overflow: hidden;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -12px rgb(30 69 206 / .25);
+}
+.calc-cabeza { background: var(--accent-tint); padding: 20px 28px 16px; border-bottom: 1px solid var(--hair); }
+.calc-cabeza .label { color: var(--accent); }
+.calc-cabeza h2 { font-size: 1.4rem; margin: 6px 0 6px; line-height: 1.2; }
+.calc-cabeza p { margin: 0; color: var(--muted-fg); font-size: .93rem; max-width: 64ch; }
+.calc-cuerpo { padding: 20px 28px 22px; }
+.extras { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.tilde { display: inline-flex; align-items: center; gap: 8px; font-size: .95rem; color: var(--fg); cursor: pointer; }
+.tilde input { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); margin: 0; cursor: pointer; }
+.interes { margin-top: 14px; padding: 14px 16px; background: var(--sunk); border-radius: var(--radius); }
+.interes .pista { margin: 10px 0 0; font-size: .84rem; color: var(--faint); max-width: 66ch; }
+.con-unidad { display: inline-flex; align-items: center; gap: 6px; font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--muted-fg); }
+.conv-campos .con-unidad input { width: 5rem; }
+.conv-campos input.invalido { border-color: var(--alerta); }
+.desglose { margin-top: 18px; border-top: 1px solid var(--hair); padding-top: 6px; }
+.desglose table { min-width: 0; font-size: .95rem; }
+.desglose td { padding: 8px 0; white-space: normal; }
+.desglose td.num { font-family: var(--font-meter); font-weight: 600; color: var(--fg); padding-left: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.desglose tr.total td { border-bottom: 0; padding-top: 14px; color: var(--fg); font-family: var(--font-meter); font-weight: 600; }
+.desglose tr.total td.num { font-size: clamp(1.7rem, 4.4vw, 2.3rem); font-weight: 700; letter-spacing: -0.02em; color: var(--accent); }
+.desglose .aviso { margin: 10px 0 0; color: var(--fg); border-left: 3px solid var(--alerta); padding-left: 10px; font-size: .9rem; }
+@media (max-width: 520px) { .calc-cabeza, .calc-cuerpo { padding-inline: 18px; } }
+@media print { .calc { box-shadow: none; } }
+
 .conv-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .conv-campos label { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--faint); font-family: var(--font-meter); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .conv-campos input {
@@ -254,7 +285,6 @@ tbody tr.futuro td { color: var(--faint); }
   border: 1px solid var(--border); border-radius: var(--radius);
   padding: 8px 10px; width: 11.5rem; max-width: 100%;
 }
-.conv-campos input[type="date"] { width: auto; font-weight: 500; }
 .conv-campos input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .conv-igual { font-family: var(--font-meter); font-size: 1.2rem; color: var(--faint); padding-bottom: 8px; }
 .conv-cuenta { margin: 12px 0 0; font-size: .9rem; color: var(--muted-fg); font-variant-numeric: tabular-nums; }
@@ -321,36 +351,50 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
 
   <section class="unidades wrap" id="tarjetas"></section>
 
-  <hr class="rule">
+  <!-- La calculadora va arriba de todo y no adentro de la tabla de la UMA,
+       donde estuvo hasta el 23/11/2026: es lo que mas se usa de la pagina y
+       quedaba a dos pantallas de distancia, entre la explicacion y la serie
+       (pedido de Javier). La cuenta vive en calculadoras/js/liquidacion-uma.js. -->
+  <section class="liquidar wrap" id="liquidar" aria-labelledby="liquidar-titulo">
+    <div class="calc">
+      <div class="calc-cabeza">
+        <span class="label">Calculadora</span>
+        <h2 id="liquidar-titulo">De UMA a pesos, con la UMA publicada a una fecha</h2>
+        <p>
+          Poné la fecha y la cantidad de UMA: toma el valor que la Corte ya había
+          publicado ese día. Sin fecha, usa el que rige hoy. Si querés, suma el IVA
+          y el interés.
+        </p>
+      </div>
+      <div class="calc-cuerpo">
+        <div class="conv-campos">
+          <label>Publicado al <input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" id="conv-fecha"></label>
+          <label>UMA <input type="text" inputmode="decimal" autocomplete="off" id="conv-uma"></label>
+          <span class="conv-igual" aria-hidden="true">=</span>
+          <label>Pesos <input type="text" inputmode="decimal" autocomplete="off" id="conv-pesos"></label>
+        </div>
+        <p class="conv-cuenta" id="conv-cuenta" aria-live="polite"></p>
 
-  <section class="comose wrap">
-    <span class="label">Cómo se fija cada una</span>
-    <h2>No salen del mismo lugar ni con el mismo ritmo</h2>
-    <dl>
-      <div>
-        <dt>UMA</dt>
-        <dd>
-          La fija la Corte Suprema por resolución, y la resolución dice desde
-          cuándo. Por ejemplo, la 2372/2026 es del 24 de septiembre de 2026 y
-          dice:
-          <blockquote>
-            «…el valor de la Unidad de Medida Arancelaria (UMA) equivale a la
-            suma de pesos ciento cinco mil novecientos noventa y uno ($105.991)
-            a partir del primero de agosto de 2026».
-          </blockquote>
-        </dd>
+        <div class="extras">
+          <label class="tilde"><input type="checkbox" id="con-iva"> Sumar IVA (21&nbsp;%)</label>
+          <label class="tilde"><input type="checkbox" id="con-interes"> Sumar interés simple</label>
+        </div>
+        <div class="interes" id="interes-campos" hidden>
+          <div class="conv-campos">
+            <label>Tasa anual <span class="con-unidad"><input type="text" inputmode="decimal" autocomplete="off" id="int-tasa" value="8"> %</span></label>
+            <label>Desde <input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" id="int-desde"></label>
+            <label>Hasta <input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" id="int-hasta"></label>
+          </div>
+          <p class="pista">
+            Interés simple, sin capitalizar: capital × tasa × días / 365. Los días
+            se cuentan de una fecha a la otra. Si el IVA está tildado, el interés
+            corre sobre el capital con IVA.
+          </p>
+        </div>
+
+        <div class="desglose" id="desglose" aria-live="polite" hidden></div>
       </div>
-      <div>
-        <dt>UHOM</dt>
-        <dd>
-          Son doce Unidades Retributivas del SINEP redondeadas a la decena
-          próxima superior, así que se mueve cuando se mueve el escalafón: a
-          veces todos los meses y a veces no. La medida la publica el Ministerio
-          de Justicia en una tabla que cubre uno o varios meses, y que a veces
-          vuelve a publicarse más alta para meses que ya habían salido.
-        </dd>
-      </div>
-    </dl>
+    </div>
   </section>
 
   <hr class="rule">
@@ -367,22 +411,12 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
       La tabla también puede traer valores <strong>ya publicados que todavía no
       rigen</strong>: el Ministerio publica el UHOM por trimestres, así que en
       septiembre ya se conocen octubre, noviembre y diciembre. Van apagados y
-      dichos, y el resaltado marca el que rige hoy.
+      dichos, y el resaltado marca el que rige hoy. <strong>Usar</strong> lleva
+      ese valor a la calculadora.
     </p>
 
-    <div class="franja" id="franja"></div>
-
-    <figure class="caja" style="margin-top:26px">
+    <figure class="caja">
       <figcaption>UMA <span class="cuantos" id="uma-cuantos"></span></figcaption>
-      <div class="conversor">
-        <div class="conv-campos">
-          <label>Publicado al <input type="date" id="conv-fecha"></label>
-          <label>UMA <input type="text" inputmode="decimal" autocomplete="off" id="conv-uma"></label>
-          <span class="conv-igual" aria-hidden="true">=</span>
-          <label>Pesos <input type="text" inputmode="decimal" autocomplete="off" id="conv-pesos"></label>
-        </div>
-        <p class="conv-cuenta" id="conv-cuenta" aria-live="polite"></p>
-      </div>
       <div class="scroll">
         <table>
           <thead>
@@ -391,7 +425,7 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
               <th>Rige desde</th>
               <th>Norma</th>
               <th>Fecha del acto</th>
-              <th><span class="sr-solo">Conversor</span></th>
+              <th><span class="sr-solo">Calculadora</span></th>
             </tr>
           </thead>
           <tbody id="uma-filas"></tbody>
@@ -431,6 +465,38 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
 
   <hr class="rule">
 
+  <section class="comose wrap">
+    <span class="label">Cómo se fija cada una</span>
+    <h2>No salen del mismo lugar ni con el mismo ritmo</h2>
+    <dl>
+      <div>
+        <dt>UMA</dt>
+        <dd>
+          La fija la Corte Suprema por resolución, y la resolución dice desde
+          cuándo. Por ejemplo, la 2372/2026 es del 24 de septiembre de 2026 y
+          dice:
+          <blockquote>
+            «…el valor de la Unidad de Medida Arancelaria (UMA) equivale a la
+            suma de pesos ciento cinco mil novecientos noventa y uno ($105.991)
+            a partir del primero de agosto de 2026».
+          </blockquote>
+        </dd>
+      </div>
+      <div>
+        <dt>UHOM</dt>
+        <dd>
+          Son doce Unidades Retributivas del SINEP redondeadas a la decena
+          próxima superior, así que se mueve cuando se mueve el escalafón: a
+          veces todos los meses y a veces no. La medida la publica el Ministerio
+          de Justicia en una tabla que cubre uno o varios meses, y que a veces
+          vuelve a publicarse más alta para meses que ya habían salido.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <hr class="rule">
+
   <section class="proc wrap">
     <span class="label">Procedencia</span>
     <h2>De dónde sale el número</h2>
@@ -457,6 +523,8 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
       ningún valor sea menor que el anterior y que siempre haya alguno vigente.
     </p>
     <p id="frescura"></p>
+
+    <div class="franja" id="franja"></div>
   </section>
 
   <hr class="rule">
@@ -477,6 +545,7 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
 
 <script src="calculadoras/js/importes.js"></script>
 <script src="calculadoras/js/serie-uma.js"></script>
+<script src="calculadoras/js/liquidacion-uma.js"></script>
 <script>
 (function () {
   'use strict';
@@ -669,9 +738,9 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
     document.getElementById('frescura').innerHTML = txt;
   }
 
-  // ---- Conversor UMA <-> pesos ----
+  // ---- La calculadora: UMA <-> pesos, IVA e interes ----
   //
-  // Sólo convierte: valor por cantidad, o pesos sobre valor, redondeado a dos
+  // Convierte valor por cantidad, o pesos sobre valor, redondeado a dos
   // decimales en las dos direcciones (criterio de Javier, 23/10/2026). No
   // decide qué UMA corresponde a una regulación: eso lo elige el que usa.
   //
@@ -680,10 +749,18 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
   // transferencia---, y no qué valor terminó rigiendo después para ese día:
   // eso es retroactivo y ese día no se podía saber. Se toma el acto más
   // reciente publicado hasta esa fecha inclusive, y si ese acto fija varios
-  // valores, el de vigencia más reciente.
+  // valores, el de vigencia más reciente. La regla vive en
+  // calculadoras/js/serie-uma.js desde el 20/11/2026: la usa también
+  // prorrateo.html, y dos copias de la misma regla se desincronizan.
   //
-  // La regla vive en calculadoras/js/serie-uma.js desde el 20/11/2026: la usa
-  // también prorrateo.html, y dos copias de la misma regla se desincronizan.
+  // Desde el 23/11/2026 la fecha se escribe dd/mm/aaaa en un campo de texto y
+  // no en un <input type="date">: ése lo dibuja el navegador con el formato
+  // del sistema, y en una máquina en inglés mostraba mm/dd/aaaa. Ese mismo
+  // día se sumaron el IVA y el interés simple. Sus criterios son de Javier y
+  // están escritos, con la cuenta, en calculadoras/js/liquidacion-uma.js; acá
+  // no se calcula nada de eso, sólo se lee el formulario y se escribe.
+
+  var L = window.LiquidacionUma;
 
   function publicadoAl(valores, fecha) {
     return window.SerieUma.indicePublicadoAl(valores, fecha);
@@ -694,20 +771,32 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
   // "si se corrige alla, se corrige aca": una copia es justo lo que se olvida.
   // Esta pantalla admite ademas "uma" al final, y dice el aviso a su manera.
   var AVISO_IMPORTE = 'No se entiende ese número. Se escribe 1.234.567,89 o 1234567.89.';
-  function analizarNumero(raw) {
-    var a = window.Importes.analizar(raw, { sufijos: ['uma'] });
+  function analizarNumero(raw, sufijos) {
+    var a = window.Importes.analizar(raw, { sufijos: sufijos || ['uma'] });
     if (a.motivo === 'negativo') return { valor: NaN, aviso: 'No puede ser negativo.' };
     if (a.motivo === 'ilegible') return { valor: NaN, aviso: AVISO_IMPORTE };
     return a;
   }
 
-  // Redondeo a dos decimales, la mitad para arriba. Por notación exponencial y
-  // no multiplicando por 100: 1.005 * 100 da 100.49999... y redondearía mal.
-  function redondear2(x) {
-    return Number(Math.round(Number(x + 'e2')) + 'e-2');
-  }
   function conDecimales(n, minimo) {
     return n.toLocaleString('es-AR', { minimumFractionDigits: minimo, maximumFractionDigits: 2 });
+  }
+  function plata(n) { return '$' + conDecimales(n, 2); }
+
+  // Una fecha del formulario: { iso } si se lee, { vacia } si no hay nada,
+  // { incompleta } mientras se escribe, y { mala } si ya tiene un año de
+  // cuatro cifras y aun asi no es una fecha (30/02/2026, 13/25/2026).
+  var AVISO_FECHA = 'La fecha va como dd/mm/aaaa —el día primero, el mes en el medio— y tiene que existir.';
+  function fechaDe(input) {
+    var t = input.value.trim();
+    var iso = L.leerFecha(t);
+    var r = !t ? { vacia: true } : iso ? { iso: iso } : /\d{4}$/.test(t) ? { mala: true } : { incompleta: true };
+    input.classList.toggle('invalido', !!r.mala);
+    return r;
+  }
+  function hoyAr() {
+    var d = new Date();
+    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
   }
 
   function armarConversor(valores, iVigente) {
@@ -716,6 +805,13 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
     var inPesos = document.getElementById('conv-pesos');
     var cuenta = document.getElementById('conv-cuenta');
     var filas = document.getElementById('uma-filas');
+    var conIva = document.getElementById('con-iva');
+    var conInteres = document.getElementById('con-interes');
+    var camposInteres = document.getElementById('interes-campos');
+    var inTasa = document.getElementById('int-tasa');
+    var inDesde = document.getElementById('int-desde');
+    var inHasta = document.getElementById('int-hasta');
+    var desglose = document.getElementById('desglose');
 
     var elegido = iVigente;   // índice en `valores`, o -1 si la fecha es anterior a todo
     var desde = 'uma';        // la casilla que escribió el usuario; la otra se calcula
@@ -734,50 +830,114 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
       cuenta.classList.toggle('aviso', !!aviso);
     }
 
-    function calcular() {
+    // Devuelve el capital en pesos que quedó escrito, o null.
+    function convertir() {
       marcarFila();
+      var fecha = fechaDe(inFecha);
+      if (fecha.mala) {
+        (desde === 'uma' ? inPesos : inUma).value = '';
+        decir(AVISO_FECHA, true);
+        return null;
+      }
       if (elegido < 0) {
         (desde === 'uma' ? inPesos : inUma).value = '';
-        decir('Al ' + dmy(inFecha.value) + ' la Corte todavía no había publicado ningún ' +
+        decir('Al ' + dmy(fecha.iso) + ' la Corte todavía no había publicado ningún ' +
               'valor de la UMA: el primero es del ' + dmy(valores[0].acto) + '.', true);
-        return;
+        return null;
       }
       var f = valores[elegido];
       var cita = escapar(f.norma) + ', del ' + dmy(f.acto) + '; rige desde ' +
                  escapar(f.etiqueta || dmy(f.vigencia));
-      var prefijo = inFecha.value ? 'Publicado al ' + dmy(inFecha.value) + ': ' : '';
+      var prefijo = fecha.iso ? 'Publicado al ' + dmy(fecha.iso) + ': ' : '';
       var origen = desde === 'uma' ? inUma : inPesos;
       var destino = desde === 'uma' ? inPesos : inUma;
       var leido = analizarNumero(origen.value);
 
       if (leido.vacio || isNaN(leido.valor)) {
         destino.value = '';
-        if (leido.aviso) return decir(escapar(leido.aviso), true);
-        return decir(prefijo + '1 UMA = <strong>' + pesos(f.valor) + '</strong> (' + cita + ').');
+        if (leido.aviso) { decir(escapar(leido.aviso), true); return null; }
+        decir(prefijo + '1 UMA = <strong>' + pesos(f.valor) + '</strong> (' + cita + ').');
+        return null;
       }
 
       if (desde === 'uma') {
-        var p = redondear2(leido.valor * f.valor);
+        var p = L.redondear2(leido.valor * f.valor);
         destino.value = conDecimales(p, 2);
         decir(prefijo + conDecimales(leido.valor, 0) + ' UMA × ' + pesos(f.valor) +
               ' = <strong>$' + conDecimales(p, 2) + '</strong> (' + cita + ').');
-      } else {
-        var u = redondear2(leido.valor / f.valor);
-        destino.value = conDecimales(u, 0);
-        decir(prefijo + '$' + conDecimales(leido.valor, 2) + ' ÷ ' + pesos(f.valor) +
-              ' = <strong>' + conDecimales(u, 0) + ' UMA</strong> (' + cita + ').');
+        return p;
       }
+      var u = L.redondear2(leido.valor / f.valor);
+      destino.value = conDecimales(u, 0);
+      decir(prefijo + '$' + conDecimales(leido.valor, 2) + ' ÷ ' + pesos(f.valor) +
+            ' = <strong>' + conDecimales(u, 0) + ' UMA</strong> (' + cita + ').');
+      // El capital es lo que se escribió, redondeado como se muestra.
+      return L.redondear2(leido.valor);
+    }
+
+    function mostrarDesglose(html) {
+      desglose.hidden = !html;
+      desglose.innerHTML = html || '';
+    }
+
+    function calcular() {
+      var capital = convertir();
+      camposInteres.hidden = !conInteres.checked;
+      var tasa = analizarNumero(inTasa.value, []);
+      inTasa.classList.toggle('invalido', !!tasa.aviso);
+      var dDesde = fechaDe(inDesde), dHasta = fechaDe(inHasta);
+
+      if (!conIva.checked && !conInteres.checked) return mostrarDesglose('');
+      if (capital === null) return mostrarDesglose('');
+
+      var interes = null;
+      if (conInteres.checked) {
+        if (tasa.aviso || tasa.vacio) return mostrarDesglose('<p class="aviso">La tasa anual tiene que ser un número, como 8 o 8,5.</p>');
+        if (dDesde.mala || dHasta.mala) return mostrarDesglose('<p class="aviso">' + AVISO_FECHA + '</p>');
+        if (!dDesde.iso || !dHasta.iso) return mostrarDesglose('<p class="aviso">Para el interés faltan las fechas: desde cuándo y hasta cuándo.</p>');
+        interes = { tasaAnual: tasa.valor, desde: dDesde.iso, hasta: dHasta.iso };
+      }
+
+      var r = L.liquidar({ capital: capital, iva: conIva.checked, interes: interes });
+      if (r.problema) return mostrarDesglose('<p class="aviso">' + escapar(r.problema) + '</p>');
+
+      var html = '<table><tbody>' +
+        '<tr><td>Capital</td><td class="num">' + plata(r.capital) + '</td></tr>';
+      if (conIva.checked) {
+        html += '<tr><td>IVA (21&nbsp;%)</td><td class="num">' + plata(r.iva) + '</td></tr>';
+        if (interes) html += '<tr><td>Capital con IVA</td><td class="num">' + plata(r.base) + '</td></tr>';
+      }
+      if (interes) {
+        html += '<tr><td>Interés simple al ' + conDecimales(r.tasaAnual, 0) + '&nbsp;% anual, ' +
+          r.dias + (r.dias === 1 ? ' día' : ' días') + ' (del ' + dmy(interes.desde) + ' al ' +
+          dmy(interes.hasta) + ')</td><td class="num">' + plata(r.interes) + '</td></tr>';
+      }
+      html += '<tr class="total"><td>Total</td><td class="num">' + plata(r.total) + '</td></tr>' +
+        '</tbody></table>';
+      mostrarDesglose(html);
     }
 
     inUma.addEventListener('input', function () { desde = 'uma'; calcular(); });
     inPesos.addEventListener('input', function () { desde = 'pesos'; calcular(); });
     inFecha.addEventListener('input', function () {
       // Una fecha a medio escribir no cambia nada; borrada, vuelve al vigente.
-      if (!inFecha.value) { elegido = iVigente; return calcular(); }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(inFecha.value)) return;
-      elegido = publicadoAl(valores, inFecha.value);
+      var fecha = fechaDe(inFecha);
+      if (fecha.vacia) elegido = iVigente;
+      else if (fecha.iso) elegido = publicadoAl(valores, fecha.iso);
+      else if (fecha.incompleta) return;
       calcular();
     });
+    conIva.addEventListener('change', calcular);
+    conInteres.addEventListener('change', function () {
+      // Al abrir el interés, «hasta» arranca en la fecha de arriba o en hoy.
+      // «Desde» no se propone: es la mora, y eso es del caso.
+      if (conInteres.checked && !inHasta.value.trim()) {
+        inHasta.value = fechaDe(inFecha).iso ? inFecha.value.trim() : hoyAr();
+      }
+      calcular();
+      if (conInteres.checked && !inDesde.value.trim()) inDesde.focus();
+    });
+    [inTasa, inDesde, inHasta].forEach(function (el) { el.addEventListener('input', calcular); });
     filas.addEventListener('click', function (e) {
       var b = e.target.closest('.btn-usar');
       if (!b) return;
@@ -786,6 +946,9 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
       // que quedara escrita diría algo que no es cierto del valor que se usa.
       inFecha.value = '';
       calcular();
+      // La calculadora está arriba de la serie desde el 23/11/2026: se va a ella.
+      document.getElementById('liquidar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      inUma.focus({ preventScroll: true });
     });
 
     calcular();

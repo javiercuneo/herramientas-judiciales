@@ -14,6 +14,7 @@
     "verificar-tasa": "node scripts/verificar-tasa.mjs",
     "verificar-prorrateo": "node scripts/verificar-prorrateo.mjs",
     "verificar-pagos": "node scripts/verificar-pagos.mjs",
+    "verificar-liquidacion-uma": "node scripts/verificar-liquidacion-uma.mjs",
     "verificar-importes": "node scripts/verificar-importes.mjs",
     "verificar-series": "node scripts/verificar-series.mjs",
     "verificar-contraste": "node scripts/verificar-contraste.mjs",

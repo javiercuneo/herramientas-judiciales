@@ -7312,3 +7312,33 @@ Reiniciar y la vuelta a cero. No cambia el orden de la lista ni el motor —los
 conectores siguen cayendo en el primero cuando no se les dice nada—, y un enlace
 que trae su supuesto lo sigue mandando. El banco no dependía del arranque: cada
 caso pone el suyo.
+
+## La calculadora de la UMA, arriba y con IVA e interés — 23/11
+
+Pedido de Javier: en `uma-uhom.html` había que scrollear mucho para llegar a la
+serie, y el conversor «Publicado al» —«una función genial»— quedaba escondido
+dentro de la tabla de la UMA. Ahora el orden es tarjetas, **calculadora**, serie,
+«Cómo se fija cada una», procedencia (que se llevó la franja de tres cifras).
+El botón **Usar** de cada fila sigue eligiendo el valor y sube a la calculadora.
+
+Se sumaron dos cosas, para poder liquidar con la UMA a la fecha de pago como
+piden la mayoría de las cámaras y la Corte en «Barrientos» (15/10/2024, según
+Javier; el fallo no se cita en la página porque no se leyó la sentencia acá):
+
+- **IVA** con un tilde: 21 % del capital.
+- **Interés simple** con otro tilde: tasa anual, 8 % por defecto y editable, sin
+  capitalizar, entre dos fechas. «Hasta» arranca en la fecha de arriba o en hoy;
+  «desde» no se propone, porque es la mora y eso es del caso.
+
+Los criterios los decidió Javier al preguntarle: **el interés corre sobre el
+capital con IVA**, y al interés no se le aplica IVA; los días son la diferencia
+entre las dos fechas (del 1/1 al 31/1, 30) sobre un año de 365, también en los
+bisiestos. Cada renglón se redondea a dos decimales y el total es la suma de los
+renglones, así el desglose suma lo que muestra.
+
+La cuenta vive en `calculadoras/js/liquidacion-uma.js`, código puro, y la
+controla `npm run verificar-liquidacion-uma` (28 cuentas a mano, en CI). La
+fecha dejó de ser un `<input type="date">`: el navegador lo dibuja con el formato
+del sistema y en una máquina en inglés mostraba mm/dd/aaaa. Ahora es texto
+dd/mm/aaaa con el lector de `panel.html`, que rechaza el 30/2 y el año de dos
+cifras.
