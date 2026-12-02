@@ -109,6 +109,53 @@ for (const [nombre, entrada, dato] of noPasa) {
 igual('año de cuatro cifras sí se pasa', texto('el 02-04-1974 en'),
     'el dos de abril de mil novecientos setenta y cuatro en');
 
+// --- los ordinales con tilde: enPalabras los da sin ella
+igual('séptimo con tilde', texto('el 7° piso'), 'el séptimo piso');
+igual('décimo con tilde', texto('el 10° día'), 'el décimo día');
+
+// --- lo que no se pasa solo, se propone, y se aplica sólo si se elige
+const sug = (t) => limpiar(t).sinPasar.map((x) => x.sugerencias.map((o) => o.muestra));
+const eligiendo = (t, cual) => {
+    const elegidos = {};
+    for (const x of limpiar(t).sinPasar) if (x.sugerencias.length) elegidos[x.clave] = x.sugerencias[cual(x)].a;
+    return limpiar(t, elegidos);
+};
+igual('fecha corta: las dos lecturas', JSON.stringify(sug('nacido el 02-04-74 en')), JSON.stringify([[
+    'dos de abril de mil novecientos setenta y cuatro', 'dos de abril de dos mil setenta y cuatro']]));
+igual('fecha corta elegida', eligiendo('nacido el 02-04-74 en', () => 0).texto,
+    'nacido el dos de abril de mil novecientos setenta y cuatro en');
+igual('fecha corta: lo elegido se lista', eligiendo('el 2/4/74.', () => 1).convertidos[0].elegido, true);
+igual('fecha corta: no queda para mirar', eligiendo('el 2/4/74.', () => 1).sinPasar.length, 0);
+const propone = [
+    ['espacio perdido', 'plazo de 15días hábiles', 'plazo de quince días hábiles'],
+    ['espacio perdido, con género', 'en 21días', 'en veintiún días'],
+    ['espacio perdido, femenino', 'en 21cuotas', 'en veintiuna cuotas'],
+    ['ordinal pegado', 'el 1ro de marzo', 'el primero de marzo'],
+    ['ordinal femenino', 'la 2da cuota', 'la segunda cuota'],
+    ['ordinal con apócope', 'el 3er piso', 'el tercer piso'],
+    ['ordinal con tilde', 'la 7ma audiencia', 'la séptima audiencia'],
+];
+for (const [nombre, entrada, esperado] of propone) {
+    igual(nombre + ': queda si no se elige', texto(entrada), entrada);
+    igual(nombre + ': elegido', eligiendo(entrada, () => 0).texto, esperado);
+}
+for (const [nombre, entrada] of [['nombre de sistema', 'el sistema Lex100'], ['abreviatura', 'a las 10hs'],
+        ['palabra fuera de la lista', 'los 21inmuebles'], ['sufijo que no es del número', 'el 2ro piso'],
+        ['ordinal mayor a diez', 'el 11vo piso']]) {
+    igual(nombre + ': no se propone', JSON.stringify(sug(entrada)), '[[]]');
+}
+{
+    const t = 'plazo de 15días y de 15días';
+    const x = limpiar(t).sinPasar;
+    igual('dos iguales: claves distintas', x[0].clave !== x[1].clave, true);
+    const r = limpiar(t, { [x[1].clave]: x[1].sugerencias[0].a });
+    igual('dos iguales: se cambia el elegido', r.texto, 'plazo de 15días y de quince días');
+    igual('lo que no se propuso no entra', limpiar(t, { [x[0].clave]: 'cualquier cosa ' }).texto, t);
+    const otra = limpiar('otro auto: plazo de 15días', { [x[0].clave]: x[0].sugerencias[0].a });
+    igual('si cambia lo de alrededor, la elección no viaja', otra.texto, 'otro auto: plazo de 15días');
+    igual('las partes arman el texto, con elegidos', r.partes.map((p) => p.t).join(''), r.texto);
+}
+
 // --- el texto que sale es la suma de las partes
 const largo = limpiar(auto + '\n' + noPasa.map((n) => n[1]).join('\n'));
 igual('las partes arman el texto', largo.partes.map((p) => p.t).join(''), largo.texto);

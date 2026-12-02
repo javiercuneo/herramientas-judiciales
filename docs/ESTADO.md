@@ -3,7 +3,7 @@
 Documento de continuidad entre sesiones. **Leer antes de empezar a trabajar.**
 Se actualiza en el mismo commit que el trabajo, para que nunca mienta.
 
-Última actualización: 2026-11-20 · rama `main`
+Última actualización: 2026-12-02 · rama `main`
 
 **Lleva sólo lo que sigue vivo.** Dónde está el trabajo, qué está abierto, qué
 se sabe roto, qué decisiones no hay que contradecir sin saberlo, y qué trampas
@@ -682,7 +682,7 @@ escriba mañana tampoco sale.
 números: carga `../confronte/motor/` y llama a `sinMembretes`, `sinCodigos`, `sinEncabezados`,
 `sinIniciales` y `formas.enPalabras`. **Una copia nueva que les cambie la forma la rompe sin
 error**: `npm run verificar-en-limpio` (en CI) lo ataja. Lo que no pasa a letras —montos, CBU,
-horas, **fechas con año de dos cifras**— queda a la vista y listado. El `enPalabras` de confronte lee todo año de dos cifras como 20xx («02-04-74» salía «dos mil setenta y cuatro», 2/12); en-limpio lo ataja antes, pero **en confronte sigue así: es para corregir en confronteitor**. **Cuerpo 14 por defecto, como el protocolo de la Cámara** (Javier, 22/10); 12 en el selector.
+horas, fechas con año de dos cifras— queda a la vista y listado, y **desde el 2/12 se propone y se elige con un click** (Javier): las dos lecturas de «02-04-74», «15días» → «quince días», «2da» → «segunda»; **el motor sólo aplica lo que él mismo propuso**, y la elección se cae si se edita lo que rodea al número. **Dos errores de `enPalabras` que en-limpio tapa y confronte no, para corregir en confronteitor:** lee todo año de dos cifras como 20xx («dos mil setenta y cuatro») y da «septimo»/«decimo» sin tilde. **Cuerpo 14 por defecto, como el protocolo de la Cámara** (Javier, 22/10); 12 en el selector.
 
 ## El revisor de ortografía de proveídos
 

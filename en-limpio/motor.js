@@ -29,6 +29,13 @@
 //      lista corta de sustantivos, y si no esta en la lista, se avisa. La
 //      apocope delante de mil y el "primero de marzo" SI los hace enPalabras
 //      (confronteitor 4fd77d2): por eso se le pasa el numero con lo que sigue.
+//   4. Lo que no se pasa solo pero tiene lectura clara -una fecha con el
+//      año en dos cifras, "15días", "2da"- se PROPONE, y entra al texto solo
+//      si quien usa la pagina lo elige. Las letras siguen saliendo de
+//      enPalabras; lo propio es separar y el sufijo del ordinal.
+//   5. Dos arreglos sobre lo que devuelve enPalabras, que alla son errores
+//      y aca se tapan hasta que se corrijan: el año de dos cifras leido como
+//      20xx, y "septimo"/"decimo" sin tilde.
 //
 // Devuelve el texto y, sobre todo, la cuenta de lo que hizo: que saco, que
 // paso a letras y que dejo sin pasar. Una limpieza que no se puede auditar
@@ -65,7 +72,17 @@
   const MASCULINOS = /^(?:d[íi]as?|a[ñn]os?|mes(?:es)?|pesos?|d[óo]lar(?:es)?|metros?|art[íi]culos?|incisos?|puntos?|cuerpos?|anexos?|lotes?)$/i;
   const FEMENINOS = /^(?:fojas?|fs\.?|cuotas?|horas?|semanas?|unidad(?:es)?|hect[áa]reas?|partes?|copias?|veces|personas?)$/i;
 
-  function limpiar(entrada) {
+  // Los sufijos de ordinal que se escriben pegados al numero: "1ro", "2da",
+  // "3er". Solo hasta el decimo, como enPalabras con el "°".
+  const SUFIJOS = [null, ["ro", "ra", "er"], ["do", "da"], ["ro", "ra", "er"], ["to", "ta"], ["to", "ta"],
+                   ["to", "ta"], ["mo", "ma"], ["vo", "va"], ["no", "na"], ["mo", "ma"]];
+  const PALABRA = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/;
+
+  // `elegidos`: lo que quien usa la pagina aprobo, por clave -{clave: texto}-.
+  // Solo se aplica si el texto es una de las sugerencias que esta misma
+  // corrida propone para esa clave: nada que no salga de aca entra al texto.
+  function limpiar(entrada, elegidos) {
+    elegidos = elegidos || {};
     const sacado = [];
     let t = String(entrada == null ? "" : entrada);
 
@@ -98,6 +115,7 @@
 
     // --- 3. Los numeros.
     const partes = [];
+    const vistas = {};
     const convertidos = [];
     const sinPasar = [];
     let ultimo = 0;
@@ -127,6 +145,7 @@
         const conCola = formas.enPalabras(dato + cola);
         letras = conCola.endsWith(cola) ? conCola.slice(0, conCola.length - cola.length)
           : formas.enPalabras(dato);
+        letras = conTilde(letras);
         if (/\d/.test(letras)) {
           motivo = /,\d|\.-$/.test(dato) ? "monto con decimales o con «.-»: queda en números"
             : /[°ºª]$/.test(dato) ? "ordinal mayor a décimo" : "no sé leerlo";
@@ -136,8 +155,21 @@
 
       partes.push({ t: t.slice(ultimo, i) });
       if (letras === null) {
-        partes.push({ t: dato, tipo: "sin-pasar", motivo });
-        sinPasar.push({ dato, motivo, contexto: contexto(t, i, f) });
+        const ctx = contexto(t, i, f);
+        const base = dato + "|" + ctx;
+        vistas[base] = (vistas[base] || 0) + 1;
+        const clave = base + "|" + vistas[base];
+        const opciones = sugerencias(t, i, f, motivo);
+        const elegida = opciones.find((o) => o.a === elegidos[clave]);
+        if (elegida) {
+          const de = t.slice(i, f + elegida.hasta);
+          partes.push({ t: elegida.a, tipo: "elegido", de, clave });
+          convertidos.push({ de, a: elegida.muestra, elegido: true, clave, revisar: null, contexto: ctx });
+          ultimo = f + elegida.hasta;
+          continue;
+        }
+        partes.push({ t: dato, tipo: "sin-pasar", motivo, clave, sugerencias: opciones });
+        sinPasar.push({ dato, motivo, contexto: ctx, clave, sugerencias: opciones });
       } else {
         const ajuste = concordar(letras, t.slice(f));
         partes.push({ t: ajuste.texto, tipo: ajuste.revisar ? "revisar" : "convertido", de: dato,
@@ -158,6 +190,52 @@
       sinPasar,
       revisar: convertidos.filter((c) => c.revisar),
     };
+  }
+
+  // Lo que se puede proponer para un numero que no se paso solo. Cada
+  // propuesta reemplaza el numero y `hasta` letras de lo que sigue; `muestra`
+  // es como queda leido, para el boton. Si no hay una lectura clara, no se
+  // propone nada: "Lex100" no es "Lex cien".
+  function sugerencias(t, i, f, motivo) {
+    const dato = t.slice(i, f);
+    const sale = [];
+    if (FECHA_ANIO_CORTO.test(dato)) {
+      const [d, m, a] = dato.split(/[/-]/);
+      for (const siglo of ["19", "20"]) {
+        const letras = formas.enPalabras(`${d}-${m}-${siglo}${a}`);
+        if (!/\d/.test(letras)) sale.push({ a: letras, hasta: 0, muestra: letras, nota: siglo + a });
+      }
+      return sale;
+    }
+    if (motivo !== "pegado a una letra" || LETRA.test(t[i - 1] || "") || !/^\d{1,9}$/.test(dato)) return sale;
+
+    const palabra = (t.slice(f).match(PALABRA) || [""])[0];
+    const sufijos = SUFIJOS[Number(dato)];
+    const suf = palabra.toLowerCase();
+    if (sufijos && sufijos.includes(suf)) {
+      const masc = conTilde(formas.enPalabras(dato + "°"));
+      const letras = suf === "er" ? masc.slice(0, -1) : suf.endsWith("a") ? masc.slice(0, -1) + "a" : masc;
+      if (!/\d/.test(letras)) sale.push({ a: letras, hasta: palabra.length, muestra: letras, nota: "ordinal" });
+      return sale;
+    }
+    // Un espacio que se perdio al copiar: "15días". Solo delante de una
+    // palabra de la lista del genero, que es donde se sabe que es una cantidad.
+    if (MASCULINOS.test(palabra) || FEMENINOS.test(palabra)) {
+      const letras = conTilde(formas.enPalabras(dato));
+      if (/\d/.test(letras)) return sale;
+      const ajuste = concordar(letras, " " + t.slice(f));
+      if (!ajuste.revisar) sale.push({ a: ajuste.texto + " ", hasta: 0, muestra: ajuste.texto + " " + palabra,
+                                       nota: "faltaba el espacio" });
+    }
+    return sale;
+  }
+
+  // enPalabras devuelve "septimo" y "decimo" sin tilde: son las formas con
+  // que confronte compara, no como se escriben. En un testimonio van con
+  // tilde. (El resto de los numeros ya sale con tilde: "dieciséis".)
+  function conTilde(letras) {
+    return letras.replace(/(^|[^a-záéíóúñ])(sept|set|dec)(im[oa])(?![a-záéíóúñ])/g,
+      (m, a, raizOrd, fin) => a + { sept: "sépt", set: "sét", dec: "déc" }[raizOrd] + fin);
   }
 
   // Aplica una limpieza por renglones y anota los renglones que se fueron.

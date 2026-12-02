@@ -15,6 +15,12 @@
   var entrada = $('entrada'), salida = $('salida'), copiar = $('copiar');
   var cuerpo = $('cuerpo'), marcar = $('marcar'), aviso = $('copiado');
   var ultimo = null;
+  // Lo que se eligio de las sugerencias, por clave. Vive mientras la pagina
+  // esta abierta y no se guarda: es del texto de un expediente, no de quien
+  // usa la pagina. El motor lo aplica solo si sigue siendo una de sus
+  // propuestas: si se edita lo que rodea al numero, la eleccion se cae y el
+  // numero vuelve a quedar para mirar.
+  var elegidos = {};
 
   // El cuerpo y las marcas son preferencia de quien usa la pagina, no del
   // texto: se recuerdan en este navegador y nada mas.
@@ -36,7 +42,7 @@
   }
 
   function dibujar() {
-    var r = limpiar(entrada.value);
+    var r = limpiar(entrada.value, elegidos);
     ultimo = r;
     salida.textContent = '';
     for (var i = 0; i < r.partes.length; i++) {
@@ -44,8 +50,13 @@
       if (!p.tipo) { salida.appendChild(document.createTextNode(p.t)); continue; }
       var s = el('span', 'm-' + p.tipo, p.t);
       s.title = p.tipo === 'convertido' ? 'Decía «' + p.de + '»'
+        : p.tipo === 'elegido' ? 'Decía «' + p.de + '». Lo elegiste vos.'
         : p.tipo === 'revisar' ? 'Decía «' + p.de + '». ' + p.motivo
-        : 'Quedó en números: ' + p.motivo;
+        : 'Quedó en números: ' + p.motivo + (p.sugerencias.length ? '. Click para ver cómo pasarlo.' : '');
+      if (p.tipo === 'sin-pasar' && p.sugerencias.length) {
+        s.classList.add('con-sugerencia');
+        s.dataset.clave = p.clave;
+      }
       salida.appendChild(s);
     }
     copiar.disabled = !r.texto;
@@ -68,19 +79,78 @@
     return li;
   }
 
+  function boton(texto, titulo, alHacer) {
+    var b = el('button', 'opcion', texto);
+    b.type = 'button';
+    if (titulo) b.title = titulo;
+    b.addEventListener('click', alHacer);
+    return b;
+  }
+
+  // Una fila de "quedaron en numeros": si hay propuestas, un boton por cada
+  // una, con el texto como quedaria. Elegir es aprobar: se aplica y la fila
+  // pasa a "pasados a letras", desde donde se deshace.
+  function filaSinPasar(x) {
+    var li = fila('«' + x.dato + '»: ' + x.motivo, x.contexto);
+    li.dataset.clave = x.clave;
+    if (x.sugerencias.length) {
+      var opciones = el('span', 'opciones');
+      opciones.appendChild(el('span', 'pregunta', x.sugerencias.length > 1 ? '¿Cuál va?' : '¿Va así?'));
+      x.sugerencias.forEach(function (o) {
+        opciones.appendChild(boton(o.muestra, o.nota, function () {
+          elegidos[x.clave] = o.a;
+          dibujar();
+        }));
+      });
+      li.appendChild(opciones);
+    }
+    return li;
+  }
+
+  function filaPasado(x) {
+    var li = fila('«' + x.de + '» → «' + x.a + '»' + (x.elegido ? ' · lo elegiste vos' : ''), x.contexto);
+    if (x.elegido) {
+      li.classList.add('elegido');
+      li.appendChild(boton('Deshacer', 'Vuelve a dejarlo en números', function () {
+        delete elegidos[x.clave];
+        dibujar();
+      }));
+    }
+    return li;
+  }
+
+  // Un click sobre la marca roja lleva a su fila, con los botones.
+  salida.addEventListener('click', function (ev) {
+    var s = ev.target.closest && ev.target.closest('.con-sugerencia');
+    if (!s) return;
+    $('d-mirar').open = true;
+    var filas = $('l-mirar').children;
+    for (var i = 0; i < filas.length; i++) {
+      if (filas[i].dataset.clave !== s.dataset.clave) continue;
+      filas[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+      filas[i].classList.remove('senalada');
+      void filas[i].offsetWidth;
+      filas[i].classList.add('senalada');
+      var b = filas[i].querySelector('button');
+      if (b) b.focus({ preventScroll: true });
+      return;
+    }
+  });
+
   function informe(r) {
     $('informe').hidden = !r.texto && !r.sacado.length;
     var partes = [];
     partes.push(r.sacado.length ? 'Sacó ' + r.sacado.length + (r.sacado.length === 1 ? ' cosa' : ' cosas') + ' del sistema' : 'No encontró ruido del sistema');
-    partes.push(r.convertidos.length + (r.convertidos.length === 1 ? ' número pasado' : ' números pasados') + ' a letras');
+    var porVos = r.convertidos.filter(function (x) { return x.elegido; }).length;
+    partes.push(r.convertidos.length + (r.convertidos.length === 1 ? ' número pasado' : ' números pasados') + ' a letras' +
+      (porVos ? ' (' + porVos + ' elegido' + (porVos === 1 ? '' : 's') + ' por vos)' : ''));
     if (r.sinPasar.length) partes.push(r.sinPasar.length + ' en números, para mirar');
     if (r.revisar.length) partes.push(r.revisar.length + ' para revisar');
     $('resumen').textContent = partes.join(' · ') + '.';
 
-    lista('mirar', r.sinPasar, function (x) { return fila('«' + x.dato + '»: ' + x.motivo, x.contexto); });
+    lista('mirar', r.sinPasar, filaSinPasar);
     lista('revisar', r.revisar, function (x) { return fila(x.revisar, x.contexto); });
-    lista('pasados', r.convertidos.filter(function (x) { return !x.revisar; }),
-      function (x) { return fila('«' + x.de + '» → «' + x.a + '»', x.contexto); });
+    lista('pasados', r.convertidos.filter(function (x) { return !x.revisar; }), filaPasado);
     lista('sacado', r.sacado, function (x) { return fila(x.texto, x.que); });
     // Lo que hay que mirar se abre solo; lo que salio bien queda plegado.
     $('d-mirar').open = r.sinPasar.length > 0;
@@ -149,6 +219,7 @@
   });
   $('borrar').addEventListener('click', function () {
     entrada.value = '';
+    elegidos = {};
     dibujar();
     entrada.focus();
   });
