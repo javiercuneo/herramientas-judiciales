@@ -97,12 +97,17 @@ const noPasa = [
     ['hora', 'a las 10:30 hs', '10'],
     ['pegado a letra', 'el sistema Lex100', '100'],
     ['ordinal mayor a diez', 'el 11° piso', '11°'],
+    ['año de dos cifras con guiones', 'nacido el 02-04-74 en', '02-04-74'],
+    ['año de dos cifras con barras', 'el 2/4/74, en', '2/4/74'],
 ];
 for (const [nombre, entrada, dato] of noPasa) {
     const x = limpiar(entrada);
     igual(nombre + ': queda en el texto', x.texto.includes(dato), true);
     igual(nombre + ': se avisa', x.sinPasar.some((s) => s.dato === dato), true);
 }
+
+igual('año de cuatro cifras sí se pasa', texto('el 02-04-1974 en'),
+    'el dos de abril de mil novecientos setenta y cuatro en');
 
 // --- el texto que sale es la suma de las partes
 const largo = limpiar(auto + '\n' + noPasa.map((n) => n[1]).join('\n'));

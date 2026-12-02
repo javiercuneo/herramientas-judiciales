@@ -682,7 +682,7 @@ escriba mañana tampoco sale.
 números: carga `../confronte/motor/` y llama a `sinMembretes`, `sinCodigos`, `sinEncabezados`,
 `sinIniciales` y `formas.enPalabras`. **Una copia nueva que les cambie la forma la rompe sin
 error**: `npm run verificar-en-limpio` (en CI) lo ataja. Lo que no pasa a letras —montos, CBU,
-horas— queda a la vista y listado. **Cuerpo 14 por defecto, como el protocolo de la Cámara** (Javier, 22/10); 12 en el selector.
+horas, **fechas con año de dos cifras**— queda a la vista y listado. El `enPalabras` de confronte lee todo año de dos cifras como 20xx («02-04-74» salía «dos mil setenta y cuatro», 2/12); en-limpio lo ataja antes, pero **en confronte sigue así: es para corregir en confronteitor**. **Cuerpo 14 por defecto, como el protocolo de la Cámara** (Javier, 22/10); 12 en el selector.
 
 ## El revisor de ortografía de proveídos
 

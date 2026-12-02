@@ -59,6 +59,9 @@
   // en un auto: es un CBU, un codigo o un numero de cuenta.
   const LARGO = /\d{10,}/;
 
+  // Una fecha con el año en dos cifras: 02-04-74, 2/4/74.
+  const FECHA_ANIO_CORTO = /^\d{1,2}[/-]\d{1,2}[/-]\d{2}$/;
+
   const MASCULINOS = /^(?:d[íi]as?|a[ñn]os?|mes(?:es)?|pesos?|d[óo]lar(?:es)?|metros?|art[íi]culos?|incisos?|puntos?|cuerpos?|anexos?|lotes?)$/i;
   const FEMENINOS = /^(?:fojas?|fs\.?|cuotas?|horas?|semanas?|unidad(?:es)?|hect[áa]reas?|partes?|copias?|veces|personas?)$/i;
 
@@ -110,6 +113,10 @@
       // lee. Pasarlo bien es agregar "pesos", y eso ya es redactar.
       else if (/(?:\$|U\$S|USD)\s*$/i.test(t.slice(Math.max(0, i - 5), i))) motivo = "monto con signo: queda en números";
       else if (/^:\d/.test(t.slice(f)) || /\d:$/.test(t.slice(0, i))) motivo = "hora";
+      // enPalabras lee todo año de dos cifras como 20xx: "02-04-74" salia
+      // "dos de abril de dos mil setenta y cuatro", sin aviso. El siglo no
+      // esta en el dato y adivinarlo es inventarlo: se deja y se avisa.
+      else if (FECHA_ANIO_CORTO.test(dato)) motivo = "año de dos cifras: no sé si es 19.. o 20..";
 
       let letras = null;
       if (!motivo) {
