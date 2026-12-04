@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Valor de la UMA y del UHOM · L. Javier Cúneo Libarona</title>
 <meta name="description" content="Valor vigente de la UMA (ley 27.423) y del UHOM (decreto 2536/15), con la norma que lo fija y la serie histórica completa leída de las acordadas de la Corte y de las tablas del Ministerio.">
+<!-- La direccion unica de la pagina, para los buscadores: con ?v=, con #caso
+     o desde el tablero es la misma pagina. -->
+<link rel="canonical" href="https://javiercuneo.com.ar/uma-uhom.html">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icono-180.png">
@@ -544,68 +547,27 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
 </div>
 
 <script src="calculadoras/js/importes.js"></script>
+<script src="assets/uma-uhom-pintar.js"></script>
 <script src="calculadoras/js/serie-uma.js"></script>
 <script src="calculadoras/js/liquidacion-uma.js"></script>
 <script>
 (function () {
   'use strict';
 
-  var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
-             'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-
-  // Las fechas se parten a mano y no con new Date('2026-07-01'): esa forma se
-  // interpreta como UTC y en Buenos Aires devuelve el dia anterior. Un valor
-  // que rige "desde el 1 de julio" mostrado como 30 de junio es un error de
-  // los que despues cuesta encontrar.
-  function partir(iso) {
-    var p = String(iso).split('-').map(Number);
-    return new Date(p[0], p[1] - 1, p[2]);
-  }
-  function dmy(iso) {
-    var d = partir(iso);
-    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
-  }
-  function mesAnio(iso) {
-    var d = partir(iso);
-    return MES[d.getMonth()] + ' de ' + d.getFullYear();
-  }
-  function pesos(n) { return '$' + n.toLocaleString('es-AR'); }
-
-  /**
-   * El indice del ultimo valor que YA rige, que no siempre es el ultimo del
-   * archivo.
-   *
-   * Las series se cargan por adelantado: la tabla del Ministerio publica un
-   * trimestre entero de UHOM de una vez, asi que en septiembre el archivo ya
-   * trae octubre, noviembre y diciembre. Hasta el 1/9/2026 esta pagina tomaba
-   * `valores[valores.length - 1]` y habria anunciado el de diciembre como el
-   * valor de hoy, en la tarjeta y en la fila resaltada de la tabla.
-   *
-   * Es el mismo criterio que ya usaban `calculadoras/honorarios-mediacion.html`,
-   * `calculadoras/tablero.html` y `scripts/armar-og-uma.mjs`. Esta pagina era
-   * la unica de las cuatro que no lo aplicaba, y era justo la que existe para
-   * decir cual es el valor vigente.
-   *
-   * Si ninguno rige todavia -no puede pasar con estos archivos, pero un dia
-   * alguien edita uno- cae en el primero y no en -1, que dejaria la tarjeta
-   * sin valor y con un error en la consola.
-   */
-  function indiceVigente(valores) {
-    var hoy = new Date().toISOString().slice(0, 10);
-    var i = valores.length - 1;
-    while (i > 0 && valores[i].vigencia > hoy) i--;
-    return i;
-  }
-
-  function escapar(t) {
-    return String(t).replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-    });
-  }
+  // Lo que se dibuja con las series vive en assets/uma-uhom-pintar.js desde
+  // el 4/12/2026: scripts/prerender-uma-uhom.mjs corre las mismas funciones al
+  // publicar, para que el valor ya venga escrito en el HTML. Aca quedan los
+  // nombres cortos que usa la calculadora.
+  var P = window.PintarUma;
+  var dmy = P.dmy, pesos = P.pesos, escapar = P.escapar;
 
   var estado = document.getElementById('estado');
 
   function morir(motivo) {
+    // Si la pagina vino escrita al publicar, lo escrito se esconde igual: no
+    // se sabe si sigue siendo lo vigente.
+    document.getElementById('contenido').hidden = true;
+    estado.hidden = false;
     // No se muestra media pagina. Una tabla vacia se lee como "no hay
     // valores", y lo que pasa es que no se pudieron leer: son cosas
     // distintas y la segunda no puede parecerse a la primera.
@@ -621,121 +583,6 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
       if (!r.ok) throw new Error(url.split('/').pop() + ': HTTP ' + r.status);
       return r.json();
     });
-  }
-
-  // ---- Tarjetas del valor vigente ----
-
-  // `cita` va aparte y no sale de la fila: la serie de la UMA guarda el acto
-  // en "norma" y la del UHOM guarda el archivo de la tabla en "fuente", que es
-  // un nombre de PDF y no se muestra. Leer una u otra adentro de la funcion
-  // seria hacerla adivinar de que serie viene.
-  function tarjeta(unidad, quees, ultimo, comoRige, cita) {
-    var enlace = ultimo.url
-      ? '<a href="' + escapar(ultimo.url) + '">' + escapar(cita) + '</a>'
-      : escapar(cita);
-    return '<article class="unidad">' +
-      '<span class="quien">' + unidad + '</span>' +
-      '<span class="quees">' + quees + '</span>' +
-      '<div class="cifra"><span class="signo">$</span>' +
-      ultimo.valor.toLocaleString('es-AR') + '</div>' +
-      '<p class="rige">' + comoRige + '</p>' +
-      '<p class="norma">' + enlace + '</p>' +
-      '</article>';
-  }
-
-  // ---- Tablas ----
-
-  // La fila resaltada es la del valor VIGENTE, y las que quedan por encima
-  // -las que todavia no rigen- lo dicen con todas las letras en vez de
-  // apoyarse en el resalte de otra fila. Resaltar la ultima del archivo era
-  // el mismo bug que la tarjeta: en septiembre habria pintado diciembre.
-  function clase(i, iVigente) {
-    if (i === iVigente) return ' class="actual"';
-    return i > iVigente ? ' class="futuro"' : '';
-  }
-  function aunNo(i, iVigente) {
-    return i > iVigente ? ' <span class="aun">aún no rige</span>' : '';
-  }
-
-  function pintarUma(valores, iVigente) {
-    var html = '';
-    for (var i = valores.length - 1; i >= 0; i--) {
-      var f = valores[i];
-      var desde = f.etiqueta || dmy(f.vigencia);
-      var acto = f.acto ? dmy(f.acto) + (f.fecha_leida_a_mano ? '<span class="marca">&sect;</span>' : '') : '';
-      // El enlace al PDF de la Corte lo guarda `npm run uma` desde el 24/9.
-      // Los valores anteriores no lo tienen y van sin enlace: no se arma uno.
-      var norma = f.url
-        ? '<a href="' + escapar(f.url) + '" target="_blank" rel="noopener">' + escapar(f.norma) + '</a>'
-        : escapar(f.norma);
-      html += '<tr data-i="' + i + '"' + clase(i, iVigente) + '>' +
-        '<td class="val">' + pesos(f.valor) + '</td>' +
-        '<td class="fecha">' + escapar(desde) + aunNo(i, iVigente) + '</td>' +
-        '<td class="norma-celda">' + norma + '</td>' +
-        '<td class="fecha">' + acto + '</td>' +
-        '<td class="usar"><button type="button" class="btn-usar" data-i="' + i + '">Usar</button></td></tr>';
-    }
-    document.getElementById('uma-filas').innerHTML = html;
-    document.getElementById('uma-cuantos').textContent = valores.length + ' valores';
-  }
-
-  function pintarUhom(valores, iVigente) {
-    var html = '';
-    for (var i = valores.length - 1; i >= 0; i--) {
-      var f = valores[i];
-      var marca = (f.valor % 10 ? '<span class="marca">&dagger;</span>' : '') +
-                  (f.superado ? '<span class="marca">&Dagger;</span>' : '');
-      var tabla = f.fuente ? 'tabla ' + parseInt(f.fuente, 10) : '';
-      html += '<tr' + clase(i, iVigente) + '>' +
-        '<td class="val">' + pesos(f.valor) + marca + '</td>' +
-        '<td class="fecha">' + mesAnio(f.vigencia) + aunNo(i, iVigente) + '</td>' +
-        '<td>' + tabla + '</td></tr>';
-    }
-    document.getElementById('uhom-filas').innerHTML = html;
-    document.getElementById('uhom-cuantos').textContent = valores.length + ' valores';
-  }
-
-  // ---- La franja ----
-  //
-  // Las tres cifras dicen de donde sale la serie y no cuanto tardo en salir un
-  // valor. Hasta el 31/8 median la distancia entre la vigencia y el acto que la
-  // fija ---cuantos valores salieron tarde, la mediana y la peor---, y eso se
-  // leia como un reproche a la Corte, que no es lo que la pagina quiere decir.
-  // El dato sigue estando: la fecha del acto es una columna de la tabla, y
-  // sirve para lo unico para lo que hace falta, que es saber si un valor ya
-  // existia el dia en que se dicto una regulacion.
-  function pintarFranja(uma, uhom) {
-    var normas = new Set(uma.map(function (f) { return f.norma; })).size;
-    var tablas = new Set(uhom.map(function (f) { return f.fuente; }).filter(Boolean)).size;
-
-    document.getElementById('franja').innerHTML =
-      '<div><div class="n">' + uma.length + ' + ' + uhom.length + '</div>' +
-      '<div class="q">valores cargados: la serie entera de la UMA desde ' +
-      mesAnio(uma[0].vigencia) + ' y la del UHOM desde ' + mesAnio(uhom[0].vigencia) +
-      '.</div></div>' +
-      '<div><div class="n">' + normas + '</div>' +
-      '<div class="q">acordadas y resoluciones distintas de la Corte que cita la ' +
-      'serie de la UMA, cada una leída de su texto.</div></div>' +
-      '<div><div class="n">' + tablas + '</div>' +
-      '<div class="q">tablas oficiales distintas del Ministerio de Justicia de ' +
-      'las que sale la del UHOM.</div></div>';
-  }
-
-  // ---- Frescura ----
-
-  function pintarFrescura(uma, uhom) {
-    // La pagina no sabe si salio un valor nuevo: sabe hasta cuando se reviso.
-    // Decir "no hay uno posterior" seria afirmar algo sobre el mundo con un
-    // archivo que puede haber quedado viejo. Se dice lo que si se sabe, y si
-    // paso demasiado, se avisa.
-    var rev = uma.actualizado < uhom.actualizado ? uma.actualizado : uhom.actualizado;
-    var atraso = Math.round((Date.now() - partir(rev)) / 86400000);
-    var txt = 'Las series se revisaron contra las fuentes el ' + dmy(rev) + '.';
-    if (atraso > 45) {
-      txt += ' <strong>Pasaron ' + atraso + ' días desde entonces</strong>, así que ' +
-             'puede haber un valor posterior que no figure acá.';
-    }
-    document.getElementById('frescura').innerHTML = txt;
   }
 
   // ---- La calculadora: UMA <-> pesos, IVA e interes ----
@@ -963,28 +810,13 @@ tr.elegida .btn-usar { background: var(--accent); color: var(--bg); border-color
         throw new Error('un archivo vino sin valores');
       }
 
-      var iUma = indiceVigente(uma.valores);
-      var iUhom = indiceVigente(uhom.valores);
-      var ultimaUma = uma.valores[iUma];
-      var ultimoUhom = uhom.valores[iUhom];
-
-      document.getElementById('tarjetas').innerHTML =
-        tarjeta('UMA',
-                'Unidad de Medida Arancelaria. Ley 27.423, honorarios de abogados y auxiliares.',
-                ultimaUma,
-                'A partir del ' + dmy(ultimaUma.vigencia) + '.',
-                ultimaUma.norma) +
-        tarjeta('UHOM',
-                'Unidad de honorarios de mediación. Ley 26.589 y decreto 2536/15.',
-                ultimoUhom,
-                'Vigente para ' + mesAnio(ultimoUhom.vigencia) + '.',
-                'Tabla del Ministerio de Justicia');
-
-      pintarFranja(uma.valores, uhom.valores);
-      pintarUma(uma.valores, iUma);
-      armarConversor(uma.valores, iUma);
-      pintarUhom(uhom.valores, iUhom);
-      pintarFrescura(uma, uhom);
+      // Si la pagina ya vino escrita al publicar, esto la vuelve a pintar con
+      // los JSON del momento: lo publicado es el punto de partida, no la verdad.
+      var p = P.pintura(uma, uhom);
+      Object.keys(p.html).forEach(function (id) {
+        document.getElementById(id).innerHTML = p.html[id];
+      });
+      armarConversor(uma.valores, p.iUma);
 
       estado.hidden = true;
       document.getElementById('contenido').hidden = false;

@@ -3,6 +3,12 @@ name: Deploy Pages
 on:
   push:
     branches: [main]
+  # El dia 1 de cada mes, a las 03:00 de Buenos Aires. Las series se cargan
+  # por adelantado ---el UHOM viene por trimestres--- y la pagina de la UMA
+  # se publica con el valor vigente escrito: sin esto, el titulo seguiria
+  # anunciando el UHOM del mes anterior hasta el proximo push.
+  schedule:
+    - cron: '0 6 1 * *'
   workflow_dispatch:
 
 permissions:
@@ -265,6 +271,20 @@ jobs:
       # porque escribe dentro de site/.
       - name: Build domain docs
         run: npm run docs -- site/docs
+
+      # uma-uhom.html llega pintando «Cargando las series...» y completa los
+      # valores con fetch: un buscador que no corre el JavaScript no ve el
+      # valor de la UMA. Esto lo deja escrito en la copia de site/, con las
+      # mismas funciones que usa la pagina (assets/uma-uhom-pintar.js), mas
+      # el titulo con el numero y los datos estructurados. El archivo del
+      # repositorio no cambia. Si no encuentra donde escribir, falla.
+      - name: Escribir los valores en la pagina de la UMA
+        run: node scripts/prerender-uma-uhom.mjs site/uma-uhom.html
+
+      # Al final, cuando site/ ya tiene todo: entra cada pagina publicada
+      # salvo las noindex, las redirecciones y el 404.
+      - name: Armar sitemap.xml y robots.txt
+        run: node scripts/armar-sitemap.mjs site
 
       # Esta es composite: el node20 que anotaba Actions venia del
       # actions/upload-artifact que usa adentro, no de ella. Hasta v4 pinea

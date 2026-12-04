@@ -276,11 +276,11 @@ Ninguno urgente y ninguno bloqueante.
   en la línea que aparece al elegirlo. **Decir de menos no miente; redondear
   sí.** El caso de los arts. 542, 346 y 338 que lo decidió, en
   [`HISTORIA.md`](HISTORIA.md).
-- **`uma-uhom` no habla de demoras** —«suena como que le critico a la Corte lo
-  que tardó»—. **La fecha del acto se quedó**: dice si un valor ya existía.
-- **La calculadora de `uma-uhom` va arriba de la serie, y sus criterios son de
-  Javier** (23/11): IVA 21 %, interés simple sobre el capital **con** IVA, días
-  = diferencia / 365. Están en `js/liquidacion-uma.js`; no se cambian sin él.
+- **`uma-uhom` no habla de demoras** («suena a crítica a la Corte»); la fecha del acto sí.
+- **Criterios de la calculadora de `uma-uhom`, de Javier** (23/11): IVA 21 %,
+  interés simple sobre el capital **con** IVA, días = diferencia / 365, en
+  `js/liquidacion-uma.js`. **Se publica con los valores escritos** (4/12, SEO):
+  `prerender-uma-uhom.mjs` corre `assets/uma-uhom-pintar.js`; un id que cambie frena el deploy.
 - **Las imágenes del sitio se dibujan a mano y no están en Archivo.**
   `npm run og-uma` —la de la UMA, que se regenera con cada valor nuevo y lleva
   la vigencia al lado del número— y `npm run imagenes` —el ícono JC y la

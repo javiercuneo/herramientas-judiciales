@@ -7362,3 +7362,29 @@ diferencias son de ellos:
   propósito (ver «Las dos cuentas de `uma-uhom`»).
 - **Acordada 3/2019**: el CPACF pone el acto el 3/2/2019, que fue domingo; la
   serie dice 19/2, leída a mano del original.
+
+## SEO de `uma-uhom`: los valores escritos en el HTML — 4/12
+
+Pedido de Javier, después de cargar abril de 2024. El problema concreto: la
+página llegaba diciendo «Cargando las series…» y pintaba los valores con
+`fetch`. Comprobado con `curl` contra producción: el HTML no tenía el
+$110.381. Un buscador que no corre el JavaScript no veía lo que la gente busca.
+
+- **Lo que la página dibuja salió a `assets/uma-uhom-pintar.js`**, tal cual,
+  devolviendo HTML en vez de escribir en el DOM. Se comparó en el navegador lo
+  que pintaba antes y después: idéntico, carácter por carácter.
+- **`scripts/prerender-uma-uhom.mjs` corre esas mismas funciones al publicar**,
+  sobre la copia de `site/`, y además escribe el `<title>` y la descripción con
+  el número y los datos estructurados (`schema.org/Dataset`, las dos series).
+  El archivo del repositorio no cambia. Si un contenedor no está donde se
+  espera, falla y no publica. Al cargar, la página vuelve a pintar con los JSON
+  del momento; si el `fetch` falla, esconde lo escrito, como antes.
+- **`scripts/armar-sitemap.mjs`** arma `sitemap.xml` y `robots.txt` desde
+  `site/`: toda página salvo noindex, redirecciones y 404. No hay lista a mano.
+- **`pages.yml` corre también el día 1 de cada mes**: el UHOM viene por
+  trimestres y el título tiene que anunciar el del mes.
+- **Canónica** en `uma-uhom.html`.
+
+Los datos estructurados van sin licencia: no hay una decidida. Queda para
+Javier, y conviene darla de alta en Google Search Console para pedir la
+indexación y ver qué búsquedas traen gente.
