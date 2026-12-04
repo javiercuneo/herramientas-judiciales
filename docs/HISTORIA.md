@@ -7342,3 +7342,23 @@ fecha dejó de ser un `<input type="date">`: el navegador lo dibuja con el forma
 del sistema y en una máquina en inglés mostraba mm/dd/aaaa. Ahora es texto
 dd/mm/aaaa con el lector de `panel.html`, que rechaza el 30/2 y el año de dos
 cifras.
+
+## Abril de 2024, el valor que faltaba en la serie de la UMA — 4/12
+
+Lo encontró Javier: la serie saltaba de marzo ($49.075) a mayo de 2024
+($54.716). Faltaba la **Res. SGA 1497/2024, del 6/6/2024: $52.510 a partir del
+1/4/2024**. El PDF no tiene capa de texto —las letras son trazos, como la 2722/2023—:
+se dibujó con el pdf.js de `extension-revisor/vendor/` y se leyó a ojo, en letras
+y en cifras. Quedó con las demás en `input generico para todo/serie uma/`. Mueve
+la UMA «publicada al» entre el 6/6 y el 28/7/2024: antes daba la de marzo.
+
+Para no depender de que alguien lo note, se cruzó la serie entera contra la del
+CPACF (página «Valores UMA PJN», captura del 4/12). Aparte de abril, las
+diferencias son de ellos:
+
+- **Enero de 2023**: el CPACF dice $13.220; la Acordada 9/2023 dice «trece mil
+  doscientos veintiocho ($ 13.228)». Vale la nuestra.
+- **Acordada 13/2018** ($540, $567, $624): la lista el CPACF; la serie no, a
+  propósito (ver «Las dos cuentas de `uma-uhom`»).
+- **Acordada 3/2019**: el CPACF pone el acto el 3/2/2019, que fue domingo; la
+  serie dice 19/2, leída a mano del original.
