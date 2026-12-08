@@ -19,6 +19,16 @@ código, no al uso del sitio.
 Los textos de leyes, normas y fallos que el repositorio transcribe o cita no
 son materia de esta reserva.
 
+Las series de valores de la UMA y del UHOM —data/serie-uma.json y
+data/serie-uhom.json— tampoco: se publican bajo la licencia Creative Commons
+Atribución 4.0 Internacional (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/deed.es. Se pueden usar, copiar y
+redistribuir para cualquier fin, también comercial, citando la fuente:
+«Serie de la UMA y del UHOM, L. Javier Cúneo Libarona, javiercuneo.com.ar».
+Los valores son actos públicos de la Corte Suprema y del Ministerio de
+Justicia; la licencia alcanza a la compilación. El código que las lee y las
+muestra sigue bajo la reserva de arriba.
+
 Las librerías de terceros en escribiente/vendor/ —pdf.js, pdf-lib y
 qrcode-generator— tampoco lo son: conservan cada una su propia licencia,
 indicada en la cabecera de su archivo.

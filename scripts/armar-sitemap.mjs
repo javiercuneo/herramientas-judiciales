@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// Arma sitemap.xml y robots.txt dentro del sitio ya ensamblado.
+// Arma sitemap.xml y robots.txt dentro del sitio ya ensamblado, y escribe la
+// canonica en cada pagina que entra.
 //
 //   node scripts/armar-sitemap.mjs site
 //
@@ -38,6 +39,7 @@ function paginas(dir) {
 }
 
 const fuera = [];
+let canonicas = 0;
 const urls = [];
 for (const ruta of paginas(raiz)) {
     const rel = relative(raiz, ruta).split(sep).join('/');
@@ -46,7 +48,29 @@ for (const ruta of paginas(raiz)) {
         fuera.push(rel);
         continue;
     }
-    urls.push(SITIO + '/' + rel.replace(/(^|\/)index\.html$/, '$1'));
+    const url = SITIO + '/' + rel.replace(/(^|\/)index\.html$/, '$1');
+    urls.push(url);
+    // La canonica: la direccion oficial de la pagina. Sin ella Google ve la
+    // misma pagina por dos caminos (/ y /index.html, o con ?v=) y la marca
+    // "Duplicate without user-selected canonical" (8/12/2026). Se escribe
+    // aca, en la copia publicada, para que la direccion salga de la misma
+    // cuenta que el sitemap y no haya veinte copias a mano. La que ya trae
+    // una (uma-uhom.html) se respeta, y tiene que coincidir.
+    const ya = html.match(/<link rel="canonical" href="([^"]*)">/);
+    if (ya) {
+        if (ya[1] !== url) {
+            console.error(`armar-sitemap: ${rel} declara la canonica ${ya[1]} y el sitemap dice ${url}. No se publica.`);
+            process.exit(1);
+        }
+    } else {
+        if (!/<\/head>/i.test(html)) {
+            console.error(`armar-sitemap: ${rel} no tiene </head> donde poner la canonica. No se publica.`);
+            process.exit(1);
+        }
+        writeFileSync(ruta, html.replace(/<\/head>/i, `<link rel="canonical" href="${url}">
+</head>`));
+        canonicas++;
+    }
 }
 urls.sort();
 
@@ -57,4 +81,4 @@ const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
 writeFileSync(join(raiz, 'sitemap.xml'), xml);
 writeFileSync(join(raiz, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITIO}/sitemap.xml\n`);
 
-console.log(`sitemap.xml: ${urls.length} paginas. Fuera, por noindex, redireccion o 404: ${fuera.length} (${fuera.join(', ')}).`);
+console.log(`sitemap.xml: ${urls.length} paginas, ${canonicas} canonicas escritas. Fuera, por noindex, redireccion o 404: ${fuera.length} (${fuera.join(', ')}).`);

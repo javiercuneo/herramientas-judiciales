@@ -7388,3 +7388,26 @@ $110.381. Un buscador que no corre el JavaScript no veía lo que la gente busca.
 Los datos estructurados van sin licencia: no hay una decidida. Queda para
 Javier, y conviene darla de alta en Google Search Console para pedir la
 indexación y ver qué búsquedas traen gente.
+
+## Search Console: canónicas, enlaces .md y licencia de las series — 8/12
+
+Javier dio de alta el sitio en Search Console y llegaron dos avisos.
+
+- **404 en `/docs/00_LEY_27423.md`**, y los demás `.md`: los documentos de
+  dominio se enlazan entre sí como `.md` y `build-docs.mjs` los publica como
+  `.html` sin corregir los enlaces. Ahora los corrige; los que apuntan a
+  archivos que no se publican (`planes-cerrados/`, `AGENTS.md`) van a GitHub.
+- **«Duplicate without user-selected canonical»**: sólo `uma-uhom` declaraba
+  canónica. La escribe ahora `armar-sitemap.mjs`, al publicar, en cada página
+  que entra al sitemap —29—, con la misma dirección que el sitemap. Así no hay
+  veinte copias a mano, y `confronte/`, que se trae de otro repositorio, también
+  la lleva. Si una página declara una distinta, falla.
+- **«Missing field license»** en los datos estructurados. Javier eligió
+  **CC BY 4.0, sólo para las dos series** («siempre y cuando no choque con el
+  resto del sitio»). No choca: `LICENSE` reserva el código, y los datos no
+  estaban mencionados. Quedó escrita en `LICENSE`, `README.md`, la tabla de
+  licencias de `index.html`, la procedencia de `uma-uhom.html` y el JSON-LD.
+  `creativecommons.org` entró a la lista de `verificar-red`.
+
+«Page with redirect» no se tocó: son las redirecciones a propósito (`/honorio/`,
+`/PDF-studio/`, `www`, `http`).

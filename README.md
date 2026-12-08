@@ -229,6 +229,12 @@ es libre y gratuito.** La reserva alcanza al código, no al uso del sitio. Los
 textos de leyes, normas y fallos que el repositorio transcribe o cita no son
 materia de esta reserva.
 
+**Las series de la UMA y del UHOM** —`data/serie-uma.json` y
+`data/serie-uhom.json`— se publican bajo
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es): se pueden
+reutilizar para cualquier fin citando la fuente. La licencia alcanza a la
+compilación, no al código que la muestra.
+
 Las librerías de terceros que Escribiente trae en `escribiente/vendor/`
 —pdf.js, pdf-lib y qrcode-generator— conservan cada una su propia licencia,
 indicada en la cabecera de su archivo.

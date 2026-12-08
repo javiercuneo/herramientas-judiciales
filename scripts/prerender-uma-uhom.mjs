@@ -79,7 +79,10 @@ una(/<title>[^<]*<\/title>/, `<title>${P.escapar(titulo)}</title>`, 'el <title>'
 una(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${P.escapar(descripcion)}">`, 'la meta description');
 
 // ---- Datos estructurados: las dos series como Dataset ----
-// Sin licencia a proposito: no hay una decidida, y schema.org no la exige.
+// La licencia es CC BY 4.0 desde el 8/12/2026 (Javier), y alcanza a las dos
+// series y a nada mas: el resto del repositorio sigue con todos los derechos
+// reservados. Esta escrita tambien en LICENSE, README.md e index.html.
+const LICENCIA = 'https://creativecommons.org/licenses/by/4.0/';
 const autor = { '@type': 'Person', name: 'L. Javier Cúneo Libarona', url: SITIO + '/quien-soy.html' };
 function dataset(serie, nombre, descripcionSerie, archivo, extra) {
     const v = serie.valores;
@@ -90,6 +93,7 @@ function dataset(serie, nombre, descripcionSerie, archivo, extra) {
         url: URL_PAGINA,
         inLanguage: 'es-AR',
         isAccessibleForFree: true,
+        license: LICENCIA,
         creator: autor,
         dateModified: serie.actualizado,
         temporalCoverage: `${v[0].vigencia}/${v[v.length - 1].vigencia}`,

@@ -148,11 +148,24 @@ marked.setOptions({ gfm: true, breaks: false })
 // desbordan la pagina en pantallas chicas.
 const envolverTablas = (html) => html.replace(/<table>[\s\S]*?<\/table>/g, (t) => `<div class="tablewrap">${t}</div>`)
 
+// Los documentos se enlazan entre si como .md, que es como se leen en el
+// repositorio. Publicados son .html, y hasta el 8/12/2026 esos enlaces daban
+// 404 en el sitio: Search Console lo marco con /docs/00_LEY_27423.md. Un
+// enlace a otro documento de esta carpeta pasa a su .html; uno a un archivo
+// del repositorio que no se publica (../planes-cerrados/, ../../AGENTS.md)
+// pasa a ese archivo en GitHub, que es publico.
+const REPO = 'https://github.com/javiercuneo/herramientas-judiciales/blob/main/docs/domain/'
+const publicados = new Set(paginas.map((p) => p.archivo))
+const corregirEnlaces = (html) => html.replace(/href="([^":#]+\.md)(#[^"]*)?"/g, (m, ruta, ancla = '') => {
+  if (publicados.has(ruta)) return `href="${ruta.replace(/\.md$/, '.html')}${ancla}"`
+  return `href="${new URL(ruta, REPO).href}${ancla}"`
+})
+
 for (const pagina of paginas) {
   const nav = paginas
     .map((p) => `<a href="${p.salida}"${p.salida === pagina.salida ? ' class="on"' : ''}>${p.num} · ${p.titulo}</a>`)
     .join('\n  ')
-  const cuerpo = envolverTablas(marked.parse(pagina.md))
+  const cuerpo = corregirEnlaces(envolverTablas(marked.parse(pagina.md)))
   writeFileSync(join(destino, pagina.salida), plantilla(pagina.titulo, cuerpo, nav), 'utf8')
 }
 
