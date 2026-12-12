@@ -1324,7 +1324,7 @@
             if (piezas.length) notas.push('imponible ' + pesos(c.imponible) + ' — ' + piezas.join(' '));
         }
         if (c.sobretasa > 0) {
-            notas.push(pesos(c.tasaPelada) + ' + ' + porc(c.puntosSobretasa / 100) + ' de sobretasa');
+            notas.push(pesos(c.tasaPelada) + ' + ' + pesos(c.sobretasa) + ' de sobretasa (' + porc(c.puntosSobretasa / 100) + ')');
         }
         if (c.alicuota.tramos && c.imponible > 0) {
             notas.push('alícuota efectiva ' + porc(c.efectiva));
