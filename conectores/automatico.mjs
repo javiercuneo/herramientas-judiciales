@@ -15,6 +15,12 @@
 //
 //         node conectores/automatico.mjs ingresar a.pdf b.pdf [--salida carpeta]
 //
+//   - `leer` deja el texto real EN UNA CARPETA y por la salida estandar solo
+//     cuenta paginas. Es para quien anonimiza despues con su propio motor, como
+//     el ingreso de `redactor`. Tampoco va al MCP.
+//
+//         node conectores/automatico.mjs leer a.pdf b.pdf --salida carpeta
+//
 //   - `anotar_fuga` devuelve solo la forma del dato, nunca el dato, y si esta
 //     en el MCP: es la herramienta del agente.
 //
@@ -30,7 +36,7 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, join, extname, resolve } from 'node:path';
+import { dirname, join, extname, resolve, basename } from 'node:path';
 import { ErrorDeEntrada } from './nucleo.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -150,7 +156,15 @@ function prepararPdfjs() {
     return require('pdfjs-dist/legacy/build/pdf.js');
 }
 
-async function leerPdf(ruta) {
+/** Si la pagina dibuja alguna imagen. Una foja escaneada siempre dibuja una. */
+async function dibujaImagen(pagina, pdfjs) {
+    const { OPS } = pdfjs;
+    const imagenes = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject];
+    const { fnArray } = await pagina.getOperatorList();
+    return fnArray.some((f) => imagenes.includes(f));
+}
+
+async function leerPdf(ruta, { soloEscaneos = false } = {}) {
     const pdfjs = prepararPdfjs();
     const datos = new Uint8Array(await readFile(ruta));
     const raizPdfjs = dirname(require.resolve('pdfjs-dist/package.json'));
@@ -177,6 +191,17 @@ async function leerPdf(ruta) {
             continue;
         }
 
+        // Con `soloEscaneos`, la ultima pagina de un escrito digital -dos renglones
+        // y la firma- no se lee por OCR: no tiene imagen, y marcarla obligaria a
+        // desconfiar de un escrito que vino con su texto.
+        if (soloEscaneos && !(await dibujaImagen(pagina, pdfjs))) {
+            paginas.push({
+                numero: i, fragmentos: contenido.items, ancho, alto,
+                fuente: caracteres ? 'texto' : 'vacía',
+            });
+            continue;
+        }
+
         // Sin capa de texto, o casi: se dibuja y se lee. La pagina entera, no
         // solo lo que falta: el sello con texto de una foja escaneada no la hace
         // una pagina con texto.
@@ -200,7 +225,7 @@ async function leerPdf(ruta) {
 
 /** Un archivo a texto real, con sus paginas. Un .md o un .txt se toma tal cual:
  *  confronte ya tiene piezas pasadas por escribiente. */
-async function leerArchivo(ruta, markdown) {
+async function leerArchivo(ruta, markdown, opciones) {
     const ext = extname(ruta).toLowerCase();
     if (ext === '.md' || ext === '.txt') {
         const texto = await readFile(ruta, 'utf8');
@@ -208,7 +233,7 @@ async function leerArchivo(ruta, markdown) {
     }
     if (ext !== '.pdf') throw new ErrorDeEntrada(`${ruta}: sólo se leen .pdf, .md y .txt.`);
 
-    const paginas = await leerPdf(ruta);
+    const paginas = await leerPdf(ruta, opciones);
     const { markdown: texto, paginas: ubicadas } = markdown.convertir(paginas);
     const porNumero = new Map((ubicadas ?? []).map((p) => [p.numero, p]));
     return {
@@ -289,6 +314,54 @@ export async function ingresar(entrada) {
         respuesta.salida = carpeta;
     }
     return respuesta;
+}
+
+// ---------------------------------------------------------------------------
+// Leer, sin seudonimizar
+// ---------------------------------------------------------------------------
+
+/** Lee una tanda y deja el texto real en una carpeta. No anonimiza.
+ *
+ * `{ rutas: [..], salida }`. Por archivo deja `<nombre>.md` y `<nombre>.json`
+ * con `{ paginas: [{ numero, fuente, confianza? }] }`, en ese orden y apenas
+ * termina de leerlo: quien corta la corrida por tiempo se queda con los que ya
+ * tienen su `.json`. Lo que devuelve son cuentas, nunca texto.
+ *
+ * Un archivo ilegible no voltea la tanda: su `.json` trae `problema`.
+ */
+export async function leer(entrada) {
+    const rutas = entrada?.rutas;
+    if (!Array.isArray(rutas) || rutas.length === 0 || rutas.some((r) => typeof r !== 'string' || !r.trim())) {
+        throw new ErrorDeEntrada('Falta «rutas»: una lista con al menos un archivo.');
+    }
+    if (!entrada.salida) throw new ErrorDeEntrada('Falta «salida»: el texto real no sale por acá.');
+    const { markdown } = await cargar();
+    const carpeta = resolve(entrada.salida);
+    await mkdir(carpeta, { recursive: true });
+
+    const archivos = [];
+    try {
+        for (const ruta of rutas) {
+            const absoluta = resolve(ruta);
+            const nombre = basename(absoluta, extname(absoluta));
+            const destino = join(carpeta, `${nombre}.json`);
+            try {
+                const { texto, paginas } = await leerArchivo(absoluta, markdown, { soloEscaneos: true });
+                const resumen = paginas.map(({ numero, fuente, confianza }) => ({
+                    numero, fuente, ...(confianza !== undefined ? { confianza } : {}),
+                }));
+                await writeFile(join(carpeta, `${nombre}.md`), texto, 'utf8');
+                await writeFile(destino, JSON.stringify({ paginas: resumen }), 'utf8');
+                archivos.push({ nombre, paginas: resumen.length });
+            } catch (e) {
+                await writeFile(destino, JSON.stringify({ problema: e.message }), 'utf8');
+                archivos.push({ nombre, problema: true });
+            }
+        }
+    } finally {
+        await cerrarOcr();
+    }
+    return { ok: true, salida: carpeta, archivos };
 }
 
 // ---------------------------------------------------------------------------
@@ -412,6 +485,9 @@ async function principal(argv) {
         if (orden === 'ingresar') {
             const salida = opcion(args, '--salida');
             resultado = await ingresar({ rutas: args, salida });
+        } else if (orden === 'leer') {
+            const salida = opcion(args, '--salida');
+            resultado = await leer({ rutas: args, salida });
         } else if (orden === 'anotar-fuga') {
             const fin = opcion(args, '--fin');
             const [archivo, posicion, ...clase] = args;
@@ -420,6 +496,7 @@ async function principal(argv) {
             resultado = {
                 ok: false,
                 problema: 'Uso: node conectores/automatico.mjs ingresar <archivo>... [--salida carpeta]\n' +
+                    '     node conectores/automatico.mjs leer <archivo>... --salida carpeta\n' +
                     '     node conectores/automatico.mjs anotar-fuga <archivo> <posicion> <clase> [--fin n]',
             };
         }

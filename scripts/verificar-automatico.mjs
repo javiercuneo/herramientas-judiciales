@@ -224,11 +224,27 @@ try {
         'y con la misma etiqueta que en la página con texto');
     ok(mapaCierra(x), 'el mapa cierra también con OCR');
     ok(readFileSync(join(tmp, 'tanda', '01.seudo.md'), 'utf8') === x.seudo, 'la carpeta de la tanda guarda el seudonimizado');
+
+    console.log('Leer, sin seudonimizar');
+    const conCola = join(tmp, 'cola.pdf');
+    writeFileSync(conCola, await armarPdf({ cola: true }));
+    const roto = join(tmp, 'roto.pdf');
+    writeFileSync(roto, 'esto no es un PDF');
+    const lectura = await conector.leer({ rutas: [roto, conCola], salida: join(tmp, 'lectura') });
+    const hoja = JSON.parse(readFileSync(join(tmp, 'lectura', 'cola.json'), 'utf8'));
+    const leido = readFileSync(join(tmp, 'lectura', 'cola.md'), 'utf8');
+    ok(hoja.paginas.map((p) => p.fuente).join() === 'texto,ocr,texto',
+        'lee la foja escaneada y no la última página corta de texto');
+    ok(/comparece/i.test(leido) && /Anacleta Pintos/.test(leido) && /Justicia/.test(leido),
+        'el texto real queda en la carpeta, sin tapar');
+    ok(JSON.parse(readFileSync(join(tmp, 'lectura', 'roto.json'), 'utf8')).problema, 'un archivo roto no voltea la tanda');
+    ok(!/Pintos|comparece/.test(JSON.stringify(lectura) + JSON.stringify(hoja)),
+        'lo que devuelve no trae texto');
 } finally {
     rmSync(tmp, { recursive: true, force: true });
 }
 
-async function armarPdf() {
+async function armarPdf({ cola = false } = {}) {
     const g = {};
     new Function('self', 'exports', 'module', 'define',
         readFileSync(join(RAIZ, 'escribiente', 'vendor', 'pdf-lib.min.js'), 'utf8'))(g);
@@ -253,6 +269,7 @@ async function armarPdf() {
         .forEach((t, i) => ctx.fillText(t, 100, 200 + i * 60));
     const png = await doc.embedPng(lienzo.toBuffer('image/png'));
     doc.addPage([595, 842]).drawImage(png, { x: 0, y: 0, width: 595, height: 842 });
+    if (cola) doc.addPage([595, 842]).drawText('Proveer de conformidad, Sera Justicia.', { x: 50, y: 780, size: 11, font: fuente });
     return doc.save();
 }
 

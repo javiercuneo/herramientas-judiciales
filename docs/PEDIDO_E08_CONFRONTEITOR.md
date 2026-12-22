@@ -62,6 +62,17 @@ node conectores/automatico.mjs anotar-fuga <seudo.md> <posicion> <clase> [--fin 
 del agente. **`ingresar` no está, a propósito**: lo que devuelve una herramienta
 MCP lo lee el modelo, y devuelve el texto real y la tabla.
 
+```
+node conectores/automatico.mjs leer a.pdf b.pdf --salida carpeta
+```
+
+Agregado el 30/10/2026 para el ingreso de `redactor`, que anonimiza con su propio
+motor. **No seudonimiza**: deja en la carpeta, por archivo, `<nombre>.md` con el
+texto real y `<nombre>.json` con la fuente y la confianza de cada página; por la
+salida estándar sólo van cuentas. Tampoco está en el MCP. A diferencia de
+`ingresar`, **una página corta sin imagen no pasa por OCR**: es la última hoja de
+un escrito digital, no un escaneo.
+
 ## Lo que hace, punto por punto
 
 1. **Ingreso de PDF, con el mapa.** El texto real es el mismo Markdown que da la
