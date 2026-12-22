@@ -1,7 +1,7 @@
 {
   "que": "Copia sin comentarios de la pantalla de confronteitor. No se edita aca: se trae con npm run traer-confronte.",
-  "commit": "4fd77d236e5c3be9d7b62932246accdb5e987b45",
-  "fecha": "2026-10-22T14:43:47-03:00",
+  "commit": "486783b782e2e4123dd6e8e04af98d90968d1c80",
+  "fecha": "2026-12-22T12:22:04-03:00",
   "archivos": [
     "ejemplos/ejemplos.js",
     "index.html",

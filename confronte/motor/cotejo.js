@@ -8,6 +8,19 @@
   const r = String.raw;
   const PALABRA = re(r`\S+`);
   const MEMBRETES = [r`poder\s+judicial\s+de\s+la\s+naci[óo]n`, r`juzgado\s+(?:nacional\s+de\s+primera\s+instancia\s+en\s+lo\s+)?civil` + r`(?:\s+n?(?:ro|°|º)?\.?)?\s*\d{1,3}`, r`uso\s+oficial`, r`p[áa]gina\s+\d+\s+de\s+\d+`, r`-?\s*\d{1,3}\s*-?`, r`#\d{5,}#`, r`fecha\s+de\s+firma:.*`, r`alta\s+en\s+sistema:.*`, r`firmad[oa](?:\(a\))?\s+(?:digitalmente\s+)?por:.*`].map((p) => re(p, "I"));
+  const DIRECCION = r`[a-záéíóúüñ][a-záéíóúüñ. ]{2,40}\s\d{1,5}(?:\s*,?\s*(?:piso\s*)?\d{1,2}\s*(?:°|º|piso))?`;
+  const TELEFONO = r`tel(?:[ée]fonos?|s)?\.?\s*:?\s*(?:(?:de\s+)?mesa\s+de\s+entradas\s*:?\s*)?\(?\d[\d ()/-]{5,}`;
+  const CORREO = r`(?:(?:(?:e-?)?mail|correo(?:\s+electr[óo]nico)?)\s*:?\s*)?[\w.+-]+@pjn\.gov\.ar`;
+  const SEPARA = r`[\s,;.|/–-]*`;
+  const CONTACTO = `(?:${TELEFONO}|${CORREO})(?:${SEPARA}(?:${TELEFONO}|${CORREO}))*${SEPARA}`;
+  const ENLACE = r`(?:https?://)?meet\.google\.com/[\w-]+(?:\?\S*)?`;
+  const MESA_VIRTUAL = r`mesa\s+de\s+entradas\s+virtual\s*(?:\([^()]*\))?\s*:?\s*`;
+  const CONTACTO_ENTERO = [DIRECCION + SEPARA + CONTACTO, MESA_VIRTUAL + ENLACE].map((p) => re(p, "I"));
+  const CONTACTO_SUELTO = [DIRECCION + SEPARA, CONTACTO, MESA_VIRTUAL, ENLACE].map((p) => re(p, "I"));
+  const ABRE_CONTACTO = MEMBRETES.slice(0, 2);
+  function esContacto(limpia, bajoEncabezado) {
+    return CONTACTO_ENTERO.some((p) => p.fullmatch(limpia)) || bajoEncabezado && CONTACTO_SUELTO.some((p) => p.fullmatch(limpia));
+  }
   const CODIGO_DEL_SISTEMA = re(r`#\d{5,}#\d{5,}#\d{5,}#?`);
   function sinCodigos(texto) {
     return CODIGO_DEL_SISTEMA.subn(" ", texto);
@@ -21,13 +34,15 @@
     for (let i = 0; i < lineas.length; i++) {
       const limpia = py.strip(lineas[i]);
       if (limpia && ENCABEZADO_DESDE.some((p) => p.fullmatch(limpia))) {
-        let k = i + 1, llenas = 0;
+        let k = i + 1, llenas = 0, contacto = 0;
         while (k < lineas.length && !NUEVO_AUTO.match(lineas[k]) && llenas <= ENCABEZADO_RENGLONES) {
-          if (py.strip(lineas[k])) llenas++;
+          const renglon = py.strip(lineas[k]);
+          if (renglon && esContacto(renglon, true)) contacto++;
+          else if (renglon) llenas++;
           k++;
         }
         if (k < lineas.length && NUEVO_AUTO.match(lineas[k]) && llenas <= ENCABEZADO_RENGLONES) {
-          sacados += 1 + llenas;
+          sacados += 1 + llenas + contacto;
           i = k - 1;
           continue;
         }
@@ -56,13 +71,16 @@
   }
   function sinMembretes(texto) {
     const quedan = [];
-    let sacadas = 0;
+    let sacadas = 0, bajoEncabezado = false;
     for (const linea of texto.split("\n")) {
       const limpia = py.strip(py.strip(py.strip(linea), "#"));
-      if (limpia && MEMBRETES.some((p) => p.fullmatch(limpia))) {
+      const contacto = limpia && esContacto(limpia, bajoEncabezado);
+      if (limpia && (contacto || MEMBRETES.some((p) => p.fullmatch(limpia)))) {
+        bajoEncabezado = contacto || ABRE_CONTACTO.some((p) => p.fullmatch(limpia));
         sacadas++;
         continue;
       }
+      if (limpia) bajoEncabezado = false;
       quedan.push(linea);
     }
     return [quedan.join("\n"), sacadas];

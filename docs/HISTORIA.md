@@ -19,6 +19,25 @@ de 2026.
 
 ---
 
+## El encabezado actual de los juzgados, fuera de En limpio — 22/12
+
+Javier: los despachos traen ahora, abajo del juzgado, la dirección con teléfono y
+correo y la mesa de entradas virtual con su enlace, y En limpio los transcribía.
+La regla va en `cotejo.sinMembretes` de confronteitor, que es de donde En limpio
+toma el ruido, y vale también para Confronte.
+
+**El renglón completo se saca siempre; el pedazo suelto —un correo o un enlace de
+Meet solos en su renglón— sólo si está pegado abajo de un renglón del encabezado.**
+Un auto que fija una audiencia por Meet o manda a escribir a un correo, partido
+por el margen, tiene esa misma forma, y borrarlo sería perder parte de lo resuelto.
+Los renglones de contacto no cuentan para el tope de seis de `sinEncabezados`.
+
+**Del buzón se cerraron ocho entradas**, en el motor público: el expediente con
+«Nro:» y el año con punto, la dirección y el teléfono de ese mismo encabezado, el
+teléfono con «(011)» y la avenida con partícula («Av. del»). Las demás siguen
+abiertas: nombres sueltos, restos de OCR, y números que no tienen etiqueta
+—póliza, DEO, escritura, el código del sistema—, que piden criterio.
+
 ## El tablero pasa a ser un menú lateral, y las calculadoras calculan solas — 21/10
 
 Salió de una revisión de uso que pidió Javier: «siento que no es cómodo el uso

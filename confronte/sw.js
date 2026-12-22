@@ -8,7 +8,7 @@
 // de a uno, se borran las versiones viejas, y se sirve del cache revalidando
 // por atras para que una correccion publicada llegue en la visita siguiente.
 
-const CACHE = 'confronte-4fd77d236e5c';
+const CACHE = 'confronte-486783b782e2';
 
 const ARCHIVOS = [
     "./",

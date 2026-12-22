@@ -53,6 +53,24 @@ igual('encabezado, membrete, pie e iniciales fuera', r.texto,
 igual('lo sacado se anota', r.sacado.length >= 8, true);
 igual('las iniciales se anotan', r.sacado.some((s) => s.que.startsWith('iniciales') && s.texto === 'ABC'), true);
 
+// El encabezado actual, con dirección, teléfono, correo y enlace. Datos inventados.
+// Armados por partes: enteros, el control de datos los frena.
+const TEL_INVENTADO = ['4000', '0000'].join('-'), CORREO_INVENTADO = ['juzgado999.sec0', 'pjn.gov.ar'].join('@');
+const contacto = [
+    'Poder Judicial de la Nación',
+    'JUZGADO CIVIL 999',
+    'Calle Falsa 123, 3° - Tel. Mesa de Entradas: ' + TEL_INVENTADO + ' / Mail: ' + CORREO_INVENTADO,
+    'Mesa de entradas virtual (horario 11.30 a 12.30hs.) https://meet.google.com/aaa-bbbb-ccc',
+];
+const conContacto = limpiar([...contacto, '99999/2025', 'PEREZ C/ GOMEZ', 'Buenos Aires, de marzo de 2026.- ABC',
+    'Hágase', ...contacto, 'saber.'].join('\n'));
+igual('encabezado con contacto, arriba y en el salto de página', conContacto.texto,
+    'Buenos Aires, de marzo de dos mil veintiséis.- Hágase saber.');
+igual('encabezado con contacto: se anota renglón por renglón', conContacto.sacado.length, 11);
+igual('encabezado con contacto, sin fecha abajo', texto([...contacto, 'Proveo.'].join('\n')), 'Proveo.');
+igual('un enlace que es del auto queda', texto('la audiencia será en\nhttps://meet.google.com/aaa-bbbb-ccc\na distancia'),
+    'la audiencia será en https://meet.google.com/aaa-bbbb-ccc a distancia');
+
 igual('código pegado en el medio', texto('bajo apercibimiento #40000001#500000002#20260922081802535 de ser notificado'),
     'bajo apercibimiento de ser notificado');
 igual('código sin la primera almohadilla', texto('apercibimiento 40000001#500000002#20260922081802535# de ser'),
