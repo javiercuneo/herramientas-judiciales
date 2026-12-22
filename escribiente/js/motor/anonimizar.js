@@ -373,7 +373,10 @@ export const REGLAS_IDENTIFICADORES = [
         // NNNNN/26)" salia entero por las dos cosas. Con dos cifras de anio se
         // piden tres o mas de numero y nada pegado detras: "autos 12/03/2020"
         // es una fecha, y no se toca.
-        patron: /\b((?:expte|expediente|exp|causa|autos)\.?\s*(?:nro\.?|n[uú]mero|n[°ºo]?\.?)?\s*)(?:\d{1,7}(?:\.\d{3})*\s*[/\-‐‑–—]\s*(?:19|20)\d{2}(?!\d)|\d{3,7}(?:\.\d{3})*\s*\/\s*\d{2}(?![\d/.]))/gi,
+        //
+        // LOS DOS PUNTOS DETRAS DE "NRO" Y EL ANIO CON PUNTO, 22/12/2026, del
+        // buzon: "(Expte. Nro: 12.345/2.018)" salia entero por las dos cosas.
+        patron: /\b((?:expte|expediente|exp|causa|autos)\.?\s*(?:(?:nro\.?|n[uú]mero|n[°ºo]?\.?)\s*:?)?\s*)(?:\d{1,7}(?:\.\d{3})*\s*[/\-‐‑–—]\s*(?:(?:19|20)\d{2}|1\.9\d{2}|2\.0\d{2})(?!\d)|\d{3,7}(?:\.\d{3})*\s*\/\s*\d{2}(?![\d/.]))/gi,
         reemplazo: '$1[EXPTE]',
     },
     {
@@ -466,7 +469,10 @@ export const REGLAS_IDENTIFICADORES = [
         //
         // "TE:", 12/10/2026, del buzon: "(TE: NNNN-NNNN)" es como se abrevia
         // en los encabezados, y salia entero.
-        patron: /\b(tel[eé]fonos?|celulares?|cel|fax|tel|t\.?e)(\.?\s*:?\s*)\d{4}[ \t]*-?[ \t]*\d{4}(?:\s*\/\s*\d{2,4})?/gi,
+        //
+        // "TEL. MESA DE ENTRADAS:" Y "(011)", 22/12/2026, del buzon: el
+        // encabezado actual de los juzgados y el membrete de una empresa.
+        patron: /\b(tel[eé]fonos?|celulares?|cel|fax|tel|t\.?e)(\.?\s*(?:(?:de\s+)?mesa\s+de\s+entradas\s*)?:?\s*)(?:\(\s*0?11\s*\)\s*)?\d{4}[ \t]*-?[ \t]*\d{4}(?:\s*\/\s*\d{2,4})?/gi,
         reemplazo: '$1$2[TEL]',
     },
 ];
@@ -866,7 +872,9 @@ export const REGLAS_NOMBRES = [
             // dos primeras palabras de la direccion, la guarda de mayuscula tiraba
             // el calce, y el calce tirado ya habia consumido el texto, asi que la
             // regla no volvia a probar desde "calle". Igual "sito en la calle".
-            `[ \\t]*:?[ \\t]*(?:en[ \\t]+)?(?:la[ \\t]+)?(?:calle[ \\t]+)?)` +
+            // "AV. DEL", "AV. DE MAYO", 22/12/2026, del buzon: la particula iba
+            // primera, la guarda de mayuscula tiraba el calce y salia entero.
+            `[ \\t]*:?[ \\t]*(?:en[ \\t]+)?(?:la[ \\t]+)?(?:calle[ \\t]+)?(?:(?:de|del)[ \\t]+(?:(?:la|las|los)[ \\t]+)?)?)` +
             //
             // LA CALLE QUE ES UN NOMBRE, 26/9/2026. "Avenida Hipolito Yrigoyen"
             // tiene forma de nombre de persona, se ofrece como candidato, y si
@@ -884,6 +892,21 @@ export const REGLAS_NOMBRES = [
         ),
         reemplazo: (todo, ancla, direccion) =>
             empiezaEnMayuscula(direccion) || direccion.startsWith('[') ? ancla + '[DOMICILIO]' : todo,
+    },
+    {
+        nombre: 'domicilio de encabezado',
+        // "Inventada 348, 3° - Tel. Mesa de Entradas:", el encabezado actual de
+        // los juzgados. CASO DE PRUEBA, 22/12/2026, del buzon: con la direccion
+        // se llega al juzgado, y el numero de juzgado ya se tapa (Javier,
+        // 12/10/2026). El piso sin la palabra "piso" no acota nada; lo que acota
+        // es el telefono o el correo pegado detras.
+        patron: new RegExp(
+            `([${MAY}][${LETRA}.]+(?:[ \\t]+(?:(?:de|del|la|las|los)[ \\t]+)*[${MAY}][${LETRA}.]+){0,3})` +
+            `[ \\t]+\\d{1,5}(?:[ \\t]*,?[ \\t]*\\d{1,2}[ \\t]*[°º])?` +
+            `(?=[ \\t]*[-–—/,.][ \\t]*(?:[Tt]el|TEL|[Mm]ail|MAIL)(?![${LETRA}]{3,}))`,
+            'g'
+        ),
+        reemplazo: '[DOMICILIO]',
     },
     {
         nombre: 'domicilio',

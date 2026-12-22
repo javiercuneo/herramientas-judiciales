@@ -2035,6 +2035,24 @@ console.log('\nCERTIFICAR\n');
     ]) contiene(anonimizar(entra).texto, queda, `REGRESION 22: ${que}`);
 }
 
+// --- El buzon, 22/12/2026: el encabezado actual y tres formas mas ----------
+{
+    for (const [entra, sale, que] of [
+        [`(Expte. Nro: 12.345/2.018), a V.S.`, '(Expte. Nro: [EXPTE])', 'expediente con dos puntos y anio con punto'],
+        [`(Expte. Nº: 12345/18), a V.S.`, '(Expte. Nº: [EXPTE])', 'expediente con dos puntos y anio corto'],
+        [`JUZGADO CIVIL 99\nInventada 348, 3° - Tel. Mesa de Entradas: ${['4000', '0000'].join('-')} / Mail`,
+            '\n[DOMICILIO] - Tel. Mesa de Entradas: [TEL] / Mail', 'la direccion y el telefono del juzgado'],
+        [`Tel: (011) ${['4000', '0000'].join('-')}.`, 'Tel: [TEL].', 'el telefono con (011)'],
+        ['sede en Av. del Inventado 6350 de CABA', 'Av. del [DOMICILIO] de CABA', 'la avenida con particula'],
+    ]) contiene(anonimizar(entra).texto, sale, `REGRESION 23: ${que}`);
+    for (const [entra, que] of [
+        ['los autos: 12/03/2020 se dicto', 'una fecha detras de autos'],
+        ['la suma de 12.345 / 2.018 cuotas', 'dos numeros sin ancla'],
+        ['el Decreto 1234, telefonia movil', 'un decreto seguido de telefonia'],
+        ['sita en la avenida de los hechos 3', 'avenida sin calle en mayuscula'],
+    ]) contiene(anonimizar(entra).texto, entra, `REGRESION 23, no se toca: ${que}`);
+}
+
 // --- El numero de juzgado se tapa (Javier, 12/10/2026) ---------------------
 {
     // Del buzon, aviso del 27/9: el numero de juzgado salia entero. Con el
