@@ -35,8 +35,17 @@ Los renglones de contacto no cuentan para el tope de seis de `sinEncabezados`.
 **Del buzón se cerraron ocho entradas**, en el motor público: el expediente con
 «Nro:» y el año con punto, la dirección y el teléfono de ese mismo encabezado, el
 teléfono con «(011)» y la avenida con partícula («Av. del»). Las demás siguen
-abiertas: nombres sueltos, restos de OCR, y números que no tienen etiqueta
-—póliza, DEO, escritura, el código del sistema—, que piden criterio.
+abiertas en ese momento: nombres sueltos, restos de OCR y cuatro números sin etiqueta.
+
+**El mismo día Javier aprobó vaciarlo.** Se tapan la póliza, el DEO, la escritura y
+el código del sistema, cada uno detrás de su palabra: solos no son un dato personal,
+pero llevan a la causa o a la persona. Con ellos entraron las formas que tenían un
+ancla clara (patrocinio seguido del apellido solo, «Digitally signed», jefe de despacho, libro y folio, el piso
+en letras), y se arregló que «piso tercero, oficina 462» saliera «[DOMICILIO]icina».
+Se archivaron los 89 candidatos: `redactor` ya tapa todo lo que se ofrece. Sin regla
+quedaron los apellidos sueltos y los restos de OCR, que no tienen de dónde agarrarse, y
+las aseguradoras, que no se tapan por decisión del 27/9. 4 entradas siguen abiertas
+porque no se pudieron reproducir.
 
 ## El tablero pasa a ser un menú lateral, y las calculadoras calculan solas — 21/10
 

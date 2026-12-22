@@ -313,7 +313,7 @@ export function partesCatastrales(texto) {
 
 // Lo que se tapa donde esta y no se busca en el resto: el valor suelto ("15",
 // "A") calza en cualquier lado.
-const BASES_POSICIONALES = new Set(['CATASTRO', 'JUZGADO']);
+const BASES_POSICIONALES = new Set(['CATASTRO', 'JUZGADO', 'ESCRITURA']);
 
 function normalizarLetras(t) {
     return sinTildes(String(t).toLowerCase())

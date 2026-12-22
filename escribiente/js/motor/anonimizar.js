@@ -158,6 +158,43 @@ export const REGLAS_IDENTIFICADORES = [
         reemplazo: '$1[PERSONA]',
     },
 
+    // LOS CUATRO NUMEROS QUE LLEVAN A LA CAUSA O A LA PERSONA, 22/12/2026,
+    // decision de Javier sobre el buzon. Se tapa solo el numero; la palabra que
+    // lo ancla queda. Van aca arriba porque una poliza de ocho cifras con puntos
+    // tiene la forma de un DNI y salia con esa etiqueta.
+    {
+        nombre: 'codigo del sistema',
+        // "# 32561000 #123456789", lo que queda del sello en un PDF. Pide las dos
+        // almohadillas o el numero pegado a una: "# 2024" es un titulo.
+        patron: /#[ \t]?\d{6,}[ \t]?#(?:[ \t]?\d{6,}(?:[ \t]?#)?)*|#\d{6,}(?!\d)/g,
+        reemplazo: '[CODIGO]',
+    },
+    {
+        nombre: 'poliza',
+        // Entre la palabra y el numero puede ir "N°", y comillas si la palabra
+        // venia citada. Cuatro cifras como minimo.
+        patron: /(\bp[oó]lizas?["“”]?[ \t]*,?[ \t]*["“”]?(?:(?:nro\.?|n[uú]mero|n[°ºo]\.?)["“”]?[ \t]*:?[ \t]*|:[ \t]*)?)(?=(?:[.\-/]?\d){4})\d+(?:[.\-/]\d+)*/gi,
+        reemplazo: '$1[POLIZA]',
+    },
+    {
+        nombre: 'DEO',
+        patron: /(\bDEOX?[ \t]*(?:(?:nro\.?|n[uú]mero|n[°ºo]\.?)[ \t]*)?:?[ \t]*)\d{5,}(?![\d/]|[.,]\d)/gi,
+        reemplazo: '$1[DEO]',
+    },
+    {
+        nombre: 'escritura',
+        // En digitos, o en letras si dice "numero". Una fecha no es el numero:
+        // "la escritura 12/3/2020" y "la escritura 4 de mayo" quedan.
+        patron: new RegExp(
+            `(\\bescrituras?(?:[ \\t]+p[uú]blicas?)?[ \\t]*,?[ \\t]*)` +
+            `((?:nro\\.?|n[uú]mero|n[°ºo]\\.?)[ \\t]*:?[ \\t]*)?` +
+            `(\\d{1,3}(?:\\.\\d{3})+|\\d{1,6}|${NUMERO_EN_LETRAS}(?![${LETRA}]))` +
+            `(?![\\d/]|[.,-]\\d|[ \\t]+de[ \\t]+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre))`,
+            'gi'),
+        reemplazo: (todo, ancla, numero, valor) =>
+            numero || /\d/.test(valor) ? `${ancla}${numero || ''}[ESCRITURA]` : todo,
+    },
+
     // -----------------------------------------------------------------------
     // Campos de formulario: "Etiqueta: valor".
     //
@@ -260,8 +297,9 @@ export const REGLAS_IDENTIFICADORES = [
         // entero, y en el domicilio electronico de un letrado, que ES el CUIT,
         // tambien. Con espacios el guion pasa a ser obligatorio: once digitos
         // separados solo por espacios ya no tienen forma de CUIT.
+        // El renglon puede cortarse en el primer guion (22/12/2026).
         patron: new RegExp(
-            `${ANTES}\\d{2}(?:-?\\d{8}-?|[ \\t]*[-‐‑–—][ \\t]*\\d{8}[ \\t]*[-‐‑–—][ \\t]*)\\d${DESPUES}`, 'g'),
+            `${ANTES}\\d{2}(?:-?\\d{8}-?|[ \\t]*[-‐‑–—][ \\t]*\\n?[ \\t]*\\d{8}[ \\t]*[-‐‑–—][ \\t]*)\\d${DESPUES}`, 'g'),
         reemplazo: '$1[CUIT]',
     },
     {
@@ -402,7 +440,10 @@ export const REGLAS_IDENTIFICADORES = [
         // Los separadores son `[ \t]` y no `\s`: `\s` cruza el salto de linea,
         // y un tomo al final de un renglon se llevaria el numero del renglon
         // siguiente. Es la misma trampa que la de la regla de tratamiento.
-        patron: /\b(?:T[ºo°]?|Tomo)[ \t]*[.:]?[ \t]*\d{1,4}[ \t]*[,/]?[ \t]*(?:F[ºoO°]?|Folio)[ \t]*[.:]?[ \t]*\d{1,4}/gi,
+        //
+        // "L° 100, F° 981", libro y folio, 22/12/2026, del buzon: la matricula
+        // vieja. La L pide el signo.
+        patron: /\b(?:T[ºo°]?|Tomo|L[º°]|Libro)[ \t]*[.:]?[ \t]*\d{1,4}[ \t]*[,/]?[ \t]*(?:F[ºoO°]?|Folio)[ \t]*[.:]?[ \t]*\d{1,4}/gi,
         reemplazo: '[MATRICULA]',
     },
     {
@@ -430,11 +471,11 @@ export const REGLAS_IDENTIFICADORES = [
         // Hasta tres digitos y sin barra detras: "Juzgado 12345/2020" no es un
         // juzgado, es un expediente mal escrito.
         patron: new RegExp(
-            '(\\bjuzgados?(?:[ \\t]+(?:nacional(?:es)?|federal(?:es)?|de|del|la|las|en|lo|y|e|primera|' +
+            '(\\bjuzgados?(?:[ \\t]+(?:inst\\.|nacional(?:es)?|federal(?:es)?|de|del|la|las|en|lo|y|e|primera|' +
             'instancia|civil(?:es)?|comercial(?:es)?|trabajo|penal|contencioso|administrativo|familia|' +
             'paz|letrado|correccional|criminal|instrucci[oó]n|menores|seguridad|social|electoral|' +
             'ejecuci[oó]n|fiscal|patrimonial|econ[oó]mico|oral|capital|ciudad))*[ \\t]*' +
-            '(?:(?:n\\.?[°º]\\.?|nro\\.?|n[uú]mero|no\\.)[ \\t]*)?)(\\d{1,3})(?![\\d/]|[.,]\\d)',
+            '(?:(?:n\\.?[°º*]\\.?|nro\\.?|n[uú]mero|no\\.)[ \\t]*)?)(\\d{1,3})(?![\\d/]|[.,]\\d)',
             'gi'),
         reemplazo: '$1[JUZGADO]',
     },
@@ -474,6 +515,13 @@ export const REGLAS_IDENTIFICADORES = [
         // encabezado actual de los juzgados y el membrete de una empresa.
         patron: /\b(tel[eé]fonos?|celulares?|cel|fax|tel|t\.?e)(\.?\s*(?:(?:de\s+)?mesa\s+de\s+entradas\s*)?:?\s*)(?:\(\s*0?11\s*\)\s*)?\d{4}[ \t]*-?[ \t]*\d{4}(?:\s*\/\s*\d{2,4})?/gi,
         reemplazo: '$1$2[TEL]',
+    },
+    {
+        nombre: 'telefono de tres bloques',
+        // "115-325- 1066": un celular de AMBA cortado 3-3-4. 22/12/2026, del
+        // buzon. Los guiones son obligatorios.
+        patron: /(^|[^\d\-])1[15]\d-\d{3}-[ \t]?\d{4}(?![\d-])/g,
+        reemplazo: '$1[TEL]',
     },
 ];
 
@@ -527,11 +575,12 @@ const NO_ES_DOMINIO = /^(ART|LEY|CPC|CCC|BIS|TER|CSJ|SRL|SAS|IVA|UMA|CPR|LCT|CPP
 // el resto: "Montevideo 1740 PB departamento 2" salia como "[DOMICILIO]amento
 // 2". El `(?!LETRA)` del final es lo que impide comerse media palabra, y por
 // eso "piso de la Ciudad" no se lleva el "de".
-const UNIDAD = `(?:[ \\t]*(?:\\d{1,4}|["“][${LETRA}]["”]|[${LETRA}])(?![${LETRA}\\d]))?`;
+const UNIDAD = `(?:[ \\t]*(?:\\d{1,4}|["“]?[${LETRA}]["”]|[${LETRA}])(?![${LETRA}\\d]))?`;
 const PISO =
     `(?:[ \\t]*[.,]?[ \\t]*(?:` +
     `\\d{1,3}[ºo°]?(?:do|er|ro|to|mo|vo|no)?[ \\t]*piso` +   // "2do piso", "5° piso"
-    `|entre[ \\t]*piso|departamento|depto\\.?|dpto\\.?|piso|P\\.?B\\.?|of\\.?|oficina|U\\.?F\\.?` +
+    `|piso[ \\t]+(?:primer|segund|tercer|cuart|quint|sext|s[eé]ptim|octav|noven|d[eé]cim)o(?![${LETRA}])` +
+    `|entre[ \\t]*piso|departamento|depto\\.?|dpto\\.?|piso|P\\.?B\\.?|oficina|of\\.?(?![${LETRA}])|U\\.?F\\.?` +
     `)${UNIDAD})`;
 
 // "1° A": el piso con su grado y la unidad, sin la palabra "piso". CASO DE
@@ -540,7 +589,9 @@ const PISO =
 // sin ancla, "articulo 730 1° parrafo" tiene la misma forma, y comerse una
 // cita es peor que dejar un piso.
 const PISO_CON_ANCLA =
-    `(?:${PISO}|[ \\t]*[.,]?[ \\t]*\\d{1,3}[º°][ \\t]*(?:["“][${LETRA}]["”]|[${LETRA}])(?![${LETRA}\\d]))`;
+    `(?:${PISO}|[ \\t]*[.,]?[ \\t]*\\d{1,3}[º°][ \\t]*(?:["“][${LETRA}]["”]|[${LETRA}])(?![${LETRA}\\d])` +
+    // ', 19 C"': sin el grado, pero con la comilla que cierra. 22/12/2026, del buzon.
+    `|[ \\t]*,[ \\t]*\\d{1,2}[ \\t]*["“]?[${LETRA}]["”])`;
 
 // Una palabra de nombre tal como sale de un PDF escaneado: los digitos van
 // ADENTRO, nunca al principio ni al final.
@@ -616,6 +667,8 @@ const ROLES_QUE_ANUNCIAN = enLasTresCajas([
     // se vieron despues de liberar el caso.
     'administrador(?:a|es)?', 'fallecid[oa]', 'falleci[oó]', 'escriban[oa]s?', 'escriban[ií]a',
     'un[ \\t]+tal', 'patrocinante', 'que[ \\t]+me[ \\t]+patrocina',
+    // 22/12/2026: el patrocinio, y la firma digital que el PDF trae en ingles.
+    'patrocinio(?:[ \\t]+letrado)?[ \\t]+de', 'digitally[ \\t]+signed(?:[ \\t]+by)?',
     'representaci[oó]n(?:[ \\t]+letrada)?[ \\t]+de', 'ejercid[oa][ \\t]+por',
 ]);
 
@@ -734,7 +787,7 @@ export const REGLAS_NOMBRES = [
         // en lo que esa dejo: "Sras. [PERSONA] y".
         patron: new RegExp(
             `((?:Dres|Dras|Sres|Sras|DRES|DRAS|SRES|SRAS)\\.?[ \\t]*:?[ \\t]*\\[PERSONA\\][ \\t]+[ye][ \\t]+)` +
-            `(${PALABRA_DE_NOMBRE}(?:[ \\t]+(?:[${MAY}]\\.[ \\t]*)?(?:${PARTICULA_CUALQUIER_CAJA}[ \\t]+){0,2}${PALABRA_DE_NOMBRE}){0,3})`,
+            `(${PALABRA_DE_NOMBRE}(?:[ \\t]+(?:[${MAY}]\\.[ \\t]*)?(?:${PARTICULA_CUALQUIER_CAJA}[ \\t]+){0,2}${PALABRA_DE_NOMBRE}){0,4})`,
             'g'
         ),
         reemplazo: (todo, antes, nombre) => {
@@ -743,6 +796,19 @@ export const REGLAS_NOMBRES = [
             const conservado = nombre.match(new RegExp(`^\\S+(?:[ \\t]+\\S+){${largo - 1}}`))[0];
             descubierto(conservado);
             return `${antes}[PERSONA]` + nombre.slice(conservado.length);
+        },
+    },
+    {
+        nombre: 'firma de despacho',
+        // "Ana B. Inventada. Jefe de despacho": quien firma por el juzgado, sin
+        // "Firmado por" ni tratamiento. 22/12/2026, del buzon. El cargo queda.
+        patron: new RegExp(
+            `(^|[^${LETRA}\\d\\]])(${PALABRA_DE_NOMBRE}(?:[ \\t]+(?:[${MAY}]\\.[ \\t]*)?${PALABRA_DE_NOMBRE}){1,4})` +
+            `([ \\t]*[.,-][ \\t]*(?:[Jj]ef[ea] de [Dd]espacho|JEF[EA] DE DESPACHO|[Pp]rosecretari[oa]|PROSECRETARI[OA]))`, 'g'),
+        reemplazo: (todo, antes, nombre, cargo) => {
+            if (nombre.trim().split(/\s+/).some((p) => !/^.\.$/.test(p) && noEsNombre(p))) return todo;
+            descubierto(nombre);
+            return `${antes}[PERSONA]${cargo}`;
         },
     },
     {
@@ -792,6 +858,11 @@ export const REGLAS_NOMBRES = [
         reemplazo: (todo, antes, rol, nombre) => {
             const largo = largoDeNombre(nombre);
             if (!largo) return todo;
+            // EL PATROCINIO, SOLO CON EL APELLIDO SUELTO, 22/12/2026. El nombre
+            // entero ya se ofrece como candidato, y quien lo elige tapa tambien
+            // el apellido solo mas abajo. Tapado aca deja de ofrecerse, y ese
+            // apellido suelto quedaba a la vista (lo vio una prueba de redactor).
+            if (largo > 1 && /^patrocinio/i.test(rol)) return todo;
             const conservado = nombre.match(new RegExp(`^\\S+(?:[ \\t]+\\S+){${largo - 1}}`))[0];
             descubierto(conservado);
             return `${antes}${rol}[PERSONA]` + nombre.slice(conservado.length);

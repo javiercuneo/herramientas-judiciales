@@ -2053,6 +2053,33 @@ console.log('\nCERTIFICAR\n');
     ]) contiene(anonimizar(entra).texto, entra, `REGRESION 23, no se toca: ${que}`);
 }
 
+// --- El buzon, 22/12/2026: los cuatro numeros y las formas que quedaban ----
+{
+    for (const [entra, sale, que] of [
+        ['póliza N° 66.123, que cubre', 'póliza N° [POLIZA], que', 'la poliza'],
+        ['la póliza “N°” 66.123 como', '“N°” [POLIZA] como', 'la poliza entre comillas'],
+        ['mediante deo 22224000 de fecha 1/2/2024', 'deo [DEO] de fecha 1/2/2024', 'el DEO'],
+        ['por escritura pública 123 del 4 de mayo', 'pública [ESCRITURA] del 4 de mayo', 'la escritura'],
+        ['escritura pública número ciento dos, pasada', 'número [ESCRITURA], pasada', 'la escritura en letras'],
+        ['un monto. # 32561000 #123456789 --- A', 'un monto. [CODIGO] --- A', 'el codigo del sistema'],
+        [`Cel. ${['115', '325', ' 1066'].join('-')} /`, 'Cel. [TEL] /', 'el celular en tres bloques'],
+        ['en el L° 100, F° 981, de la matrícula', 'en el [MATRICULA], de', 'libro y folio'],
+        ['las Dras. Ana Inventada y Berta Clara Dora Elsa Supuesta, en', 'y [PERSONA], en', 'segundo nombre de cinco palabras'],
+        ['con patrocinio de Inventado) articuló', 'patrocinio de [PERSONA]) articuló', 'el patrocinio'],
+        ['x Digitally signed by INVENTADA ANA. ;', 'signed by [PERSONA]. ;', 'la firma digital en ingles'],
+        ['Ana B. Inventada. Jefe de despacho de', '[PERSONA]. Jefe de despacho', 'quien firma por el juzgado'],
+        ['constituido en Lavalle 1390, piso tercero, oficina 462 de la', 'en [DOMICILIO] de la', 'el piso en letras y la oficina'],
+        ['en la calle Inventada 408, 19 C" de esta', '[DOMICILIO] de esta', 'el piso con la comilla que cierra'],
+        ['Primera Inst. en lo Civil N* 19 Expte', 'Civil N* [JUZGADO] Expte', 'el juzgado abreviado'],
+        [`CUIT ${['20', '\n12345678', '2'].join('-')} con`, 'CUIT [CUIT] con', 'el CUIT cortado por el renglon'],
+    ].map((c) => (c[0].startsWith('Primera') ? ['Juzgado Nacional de ' + c[0], c[1], c[2]] : c)))
+        contiene(anonimizar(entra).texto, sale, `REGRESION 24: ${que}`);
+    for (const t of ['la escritura 4 de mayo de 2010', 'la escritura 12/3/2020', '# 2024 título', '## 123456 título',
+        'la póliza cubre $ 1.500.000', 'la póliza, 3 meses después', 'el deo de fecha 1/2/2024',
+        'el patrocinio de la Defensoría Oficial', 'el patrocinio de Carlos Imaginario y dice', 'por Secretaría. Jefe de despacho', 'el art. 114, 12 "a" de la ley'])
+        contiene(anonimizar(t).texto, t, `REGRESION 24, no se toca: ${t}`);
+}
+
 // --- El numero de juzgado se tapa (Javier, 12/10/2026) ---------------------
 {
     // Del buzon, aviso del 27/9: el numero de juzgado salia entero. Con el
